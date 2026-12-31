@@ -3,10 +3,12 @@ name: QuizBuks deploy
 # Deploys QuizBuks to the shared Docker server (deploy/quizbuks/DEPLOY.md) in two environments from one repository:
 #   staging     the line branch 1.3/quizbuks          APP_NAME quizbuks-staging  staging.<base domain>
 #   production  the release branch 1.3/quizbuks-release  APP_NAME quizbuks          <base domain>
-# Every push to either branch is built into one image (the backend with its front ends) and deployed by the server's
-# deploy-app.sh under that environment's APP_NAME. The push is not tested again: what is merged into either branch was
+# Staging deploys on every push. Production deploys only when a person starts it: Actions → QuizBuks deploy → Run
+# workflow → branch 1.3/quizbuks-release; a push there deploys nothing (its first one went out unasked, 2026-12-31).
+# The branch is built into one image (the backend with its front ends) and deployed by the server's
+# deploy-app.sh under that environment's APP_NAME. It is not tested again: what is merged into either branch was
 # checked by its pull request (ci.yml and quizbuks.yml), and the application's startup checks and the deploy script's
-# health check stop a deployment that does not start. A manual run with an image tag skips the build and deploys that
+# health check stop a deployment that does not start. A run with an image tag skips the build and deploys that
 # tag again (a rollback). Other branches never deploy: a manual run from one stops at once.
 # Line 1.3 deploys since 2026-10-28 (docs/quizbuks/03-plan.md); line 1.2 is a backup that deploys only by a confirmed
 # manual run. The GitHub Environments are quizbuks-prod (this repository holds several products, so production's names
@@ -15,7 +17,7 @@ name: QuizBuks deploy
 # A rollback names a commit of line 1.3: 1.2 cannot start on a database that 1.3 has migrated.
 on:
   push:
-    branches: ['1.3/quizbuks', '1.3/quizbuks-release']
+    branches: ['1.3/quizbuks']
   workflow_dispatch:
     inputs:
       image-tag:

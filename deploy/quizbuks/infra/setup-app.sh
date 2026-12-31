@@ -6,12 +6,17 @@
 #   ssh <test server> bash -s export < setup-app.sh | ssh <production> bash …/setup-app.sh
 #   ssh <production> bash …/setup-app.sh keys | pbcopy      the platform's keys, for the password manager
 #
+#   ssh <test server> bash -s export < setup-app.sh | ssh <production> bash …/setup-app.sh redo
+#                                                           the first launch once more, from an empty database
+#
 # "export" runs on the test server, changes nothing there, and hands on what production uses as well: the Anthropic
 # key, the sign-in providers' clients and the administrators' addresses. Secrets go from one server to the other,
 # never onto the screen. Without it (nothing on standard input) the values already in the .env are kept.
 #
 # Safe to run again until the first launch: keys and passwords once made are kept. Once the database has users it
-# refuses. The messages are in the operator's language, Chinese.
+# refuses. "redo" is the way back from there while the only users are the seven administrators: it empties
+# the database and the files, prepares everything again and starts the image that is deployed; it changes nothing
+# before the site's address has been seen to reach this server. The messages are in the operator's language, Chinese.
 set -euo pipefail
 
 app=quizbuks
@@ -26,10 +31,12 @@ passed_on=(ANTHROPIC_API_KEY SPRING_PROFILES_ACTIVE
 
 die() { echo "错误：$*" >&2; exit 1; }
 
-# value <file> <name>: a setting's value, as compose reads it (the last line counts, one pair of quotes is dropped).
+# value <file> <name>: a setting's value, as compose reads it (the last line counts, spaces around the name and the
+# value do not, one pair of quotes is dropped, " #" begins a comment).
 value() {
   local v
-  v=$(sed -n "s/^$2=//p" "$1" | tail -n 1)
+  v=$(sed -nE "s/^[[:space:]]*(export[[:space:]]+)?$2[[:space:]]*=[[:space:]]*//p" "$1" | tail -n 1 \
+    | sed -E "s/\r\$//; /^['\"]/!s/(^|[[:space:]]+)#.*\$//; s/^(\"[^\"]*\"|'[^']*')[[:space:]]+#.*\$/\1/; s/[[:space:]]+\$//")
   case "$v" in
     \'*\') v=${v#\'}; v=${v%\'} ;;
     \"*\") v=${v#\"}; v=${v%\"} ;;
@@ -45,8 +52,12 @@ export_test() {
   [[ ! -t 1 ]] || die "这里输出的是密钥，不显示在屏幕上：请接到正式服务器的命令上（ssh … export | ssh …）"
   [[ -f ${STAGING_ENV:-$env} ]] || die "这里不是测试服务器（没有 $env）"
   env=${STAGING_ENV:-$env}
+  local running
+  running=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' quizbuks-staging-app 2>/dev/null || true)
   for name in "${passed_on[@]}"; do
     v=$(value "$env" "$name")
+    # What the running application was given, should the file say it in a way not understood here.
+    [[ -n "$v" ]] || v=$(sed -n "s/^$name=//p" <<<"$running" | tail -n 1)
     [[ -z "$v" ]] || printf '%s=%s\n' "$name" "$v"
   done
   # Each account's address as it is now.
@@ -253,6 +264,95 @@ EOF
   echo "OK：正式站的设置已备好，还没有启动。请核对上面的 7 个邮箱；第三方登录：${profiles:-未开}；付款：未开"
 }
 
+# answers: what the site answers to the public, through Cloudflare.
+answers() { curl -s -o /dev/null -m 15 -w '%{http_code}' "https://$domain/admin/" || true; }
+
+# until_answers <code> <seconds>
+until_answers() {
+  local i
+  for ((i = 0; i < $2; i += 5)); do
+    [[ "$(answers)" != "$1" ]] || return 0
+    sleep "${REDO_PAUSE:-5}"
+  done
+  return 1
+}
+
+redo() {
+  local handed env=$dir/.env site=$infra/sites/$app.caddy tag others files n i
+  [[ $EUID -eq 0 ]] || die "要用 root 运行"
+  [[ ! -e /opt/apps/quizbuks-staging ]] || die "这是测试服务器，什么都没有改"
+  [[ ! -t 0 ]] || die "要接在测试服务器的 export 后面运行，什么都没有改"
+  handed=$(cat)
+  grep -qx END <<<"$handed" || die "没有从测试服务器读到完整的设置（看上面的错误），什么都没有改"
+  grep -qE '^SPRING_PROFILES_ACTIVE=.*(social|google|apple)' <<<"$handed" \
+    || die "测试站的设置里没有读到第三方登录，什么都没有改，请把这一行发给 Claude"
+  n="GOOGLE FACEBOOK LINE"
+  grep -qE '^SPRING_PROFILES_ACTIVE=.*(social|apple)' <<<"$handed" || n=GOOGLE
+  for i in $n; do
+    grep -qE "^JABIZ_OIDC_${i}_CLIENT_ID=." <<<"$handed" && grep -qE "^JABIZ_OIDC_${i}_CLIENT_SECRET=." <<<"$handed" \
+      || die "测试站的设置里没有读到 $i 登录的编号或密钥，什么都没有改，请把这一行发给 Claude"
+  done
+  tag=$(cat "$dir/.deployed_tag" 2>/dev/null || true)
+  [[ $tag =~ ^[0-9a-f]{40}$ ]] || die "正式站还没有部署过，什么都没有改"
+  docker image inspect "ghcr.io/staunch0515/jabiz-quizbuks:$tag" >/dev/null 2>&1 || die "服务器上没有要启动的版本，什么都没有改"
+
+  echo "== 1/6 检查正式站的用户"
+  if [[ "$(sql -c "SELECT 1 FROM pg_database WHERE datname = '$app'")" == 1 \
+      && "$(sql -d $app -c "SELECT to_regclass('sec_user_version') IS NOT NULL")" == t ]]; then
+    others=$(sql -d $app -c "SELECT count(DISTINCT user_id) FROM sec_user_version WHERE user_name IS NULL OR user_name \
+      NOT IN ('super-1', 'super-2', 'finance', 'content', 'operator-lead', 'reviewer-1', 'reviewer-2')")
+    [[ "$others" == 0 ]] || die "正式站已经有 $others 个别的用户，不能清空，什么都没有改"
+  fi
+  echo "  只有 7 个管理账号"
+
+  echo "== 2/6 网址"
+  for i in "$dir/site.caddy" "$site"; do
+    sed -i "s/^staging\.${domain//./\\.} {/$domain {/" "$i"
+    grep -qxF "$domain {" "$i" || die "$i 里的网址不是 $domain，数据没有动"
+  done
+  docker exec caddy caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1 \
+    && docker exec caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || die "Caddy 不接受网址设置，数据没有动"
+  # With the application stopped this server, and no other, answers 503 (its maintenance page).
+  docker stop $app-app >/dev/null 2>&1 || true
+  if ! until_answers 503 120; then
+    n=$(answers)
+    docker start $app-app >/dev/null 2>&1 || true
+    die "https://$domain 没有到达这台服务器（答复 $n），数据没有动，请把这一行发给 Claude"
+  fi
+  echo "  https://$domain 已到达这台服务器"
+
+  echo "== 3/6 清空"
+  files=$(docker volume inspect ${app}_files -f '{{.Mountpoint}}')
+  [[ -d "$files" ]] || die "找不到文件目录，数据没有动"
+  sql -c "DROP DATABASE IF EXISTS $app WITH (FORCE)"
+  find "$files" -mindepth 1 -delete
+  # The maintenance login's rights went with the database: it is made again. The sign-in providers come from the test server.
+  sed -i -E '/^(JABIZ_ERASURE_DATASOURCE_|SPRING_PROFILES_ACTIVE=|JABIZ_OIDC_|QB_OIDC_)/d' "$env"
+
+  echo "== 4/6 重新准备"
+  setup <<<"$handed"
+  [[ "$(value "$env" JABIZ_MAIL_BASE_URL)" == "https://$domain" ]] && ! grep -q "staging\.$domain" "$env" \
+    || die "设置里的网址不对，没有启动"
+
+  echo "== 5/6 启动并重新首发（约 2 分钟）"
+  (cd "$dir" && IMAGE_TAG=$tag docker compose up -d --wait --wait-timeout 300 >/dev/null 2>&1) \
+    || { docker logs --tail 40 $app-app 2>&1 | cut -c1-600; die "没有启动成功，请把上面的内容发给 Claude"; }
+
+  echo "== 6/6 检查"
+  until_answers 200 60 || die "https://$domain/admin/ 答复 $(answers)"
+  for ((i = 0; i < 24; i++)); do
+    n=$(sql -d $app -c "SELECT count(DISTINCT message_id) FROM sys_mail_message JOIN sys_mail_attempt USING (message_id) \
+      WHERE template = 'jabiz.auth.invitation' AND outcome = 'SENT'")
+    [[ "$n" != 7 ]] || break
+    sleep "${REDO_PAUSE:-5}"
+  done
+  echo "  首发：$(sql -d $app -c "SELECT string_agg(kind, ' ' ORDER BY process_seq_id) FROM sys_first_launch_event")"
+  echo "  寄出的邀请：$n / 7"
+  [[ "$n" == 7 ]] || die "邀请没有全部寄出，请发给 Claude"
+  echo
+  echo "OK：正式站已重新首发，https://$domain/admin/ 可以打开。以前的邀请邮件都作废了，只用刚收到的 7 封"
+}
+
 show_keys() {
   local key
   # Into the clipboard, never onto the screen (or its scrollback).
@@ -265,6 +365,7 @@ show_keys() {
 case "${1:-setup}" in
   export) export_test ;;
   setup) setup ;;
+  redo) redo ;;
   keys) show_keys ;;
-  *) echo "usage: setup-app.sh [export|setup|keys]" >&2; exit 2 ;;
+  *) echo "usage: setup-app.sh [export|setup|redo|keys]" >&2; exit 2 ;;
 esac

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # deploy/quizbuks/infra/setup-app.sh offline: a docker that answers as an empty server's PostgreSQL would, a curl that
-# downloads an empty address database.
+# downloads an empty address database and answers for the site.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 work=$(mktemp -d)
@@ -11,10 +11,16 @@ id deploy >/dev/null 2>&1 || "${as_root[@]}" useradd -M deploy
 mkdir -p "$work"/{app,bin,volume,infra/backup,infra/scripts}
 cat >"$work/bin/docker" <<EOF
 #!/bin/sh
+echo "\$*" >>"$work/docker.log"
 case "\$*" in
+  *"count(DISTINCT user_id)"*) echo "\${FAKE_OTHERS:-0}" ;;
+  *"sys_mail_attempt"*) echo 7 ;;
+  "stop "*) echo 503 >"$work/answer" ;;
+  "start "*|"compose up"*) echo 200 >"$work/answer" ;;
+  *"DROP DATABASE"*) touch "$work/dropped" ;;
   *"count(*) FROM sec_user_version"*) echo "\${FAKE_USERS:-0}" ;;
   *"to_regclass"*) echo t ;;
-  *"FROM pg_database"*) [ -n "\${FAKE_USERS:-}" ] && echo 1 ;;
+  *"FROM pg_database"*) [ ! -e "$work/dropped" ] && [ -n "\${FAKE_USERS:-}" ] && echo 1 ;;
   *Mountpoint*) echo "$work/volume" ;;
   *quizbuks_staging*) cat >/dev/null; [ -n "\${FAKE_NO_DB:-}" ] && exit 1
     for a in super-1 super-2 finance content operator-lead reviewer-1 reviewer-2; do echo "\$a \$a@admin.test"; done ;;
@@ -22,7 +28,12 @@ case "\$*" in
 esac
 exit 0
 EOF
-printf '#!/bin/sh\nwhile [ "$1" != -o ]; do shift; done\n: | gzip >"$2"\n' >"$work/bin/curl"
+cat >"$work/bin/curl" <<EOF
+#!/bin/sh
+case "\$*" in *https://quizbuks.com/*) echo "\${FAKE_ANSWER:-\$(cat "$work/answer")}"; exit 0 ;; esac
+while [ "\$1" != -o ]; do shift; done
+: | gzip >"\$2"
+EOF
 printf '#!/bin/sh\necho JABIZ_ERASURE_DATASOURCE_URL=r2dbc:postgresql://postgres:5432/quizbuks\necho JABIZ_ERASURE_DATASOURCE_USERNAME=quizbuks_maint\necho JABIZ_ERASURE_DATASOURCE_PASSWORD=x\n' \
   >"$work/infra/scripts/create-maintenance-login.sh"
 chmod +x "$work"/bin/* "$work"/infra/scripts/*
@@ -66,4 +77,26 @@ run setup A=b <<<END >/dev/null 2>&1 || fail "second run"
 [[ $(run keys A=b | grep -c '^JABIZ_.*=.') == 4 ]] || fail "keys"
 # Once there are accounts nothing is touched.
 if run setup FAKE_USERS=7 <<<END >/dev/null 2>&1; then fail "ran after the first launch"; fi
+
+# The first launch once more. The profile written with spaces and a comment is still understood.
+sed -i 's/^SPRING_PROFILES_ACTIVE=.*/ SPRING_PROFILES_ACTIVE = "staging,social"  # sign-in/' "$work/staging.env"
+handed=$(export_test A=b)
+grep -qx 'SPRING_PROFILES_ACTIVE=staging,social' <<<"$handed" || fail "the profile with spaces"
+echo 1234567890123456789012345678901234567890 | "${as_root[@]}" tee "$work/app/.deployed_tag" >/dev/null
+mkdir "$work/infra/sites"
+printf 'staging.quizbuks.com {\n}\n' | "${as_root[@]}" tee "$work/app/site.caddy" "$work/infra/sites/quizbuks.caddy" >/dev/null
+"${as_root[@]}" touch "$work/volume/uploaded"
+mfa=$(value JABIZ_MFA_KEY)
+redo() { run redo FAKE_USERS=7 REDO_PAUSE=0 "$@" <<<"$handed" 2>&1; }
+if redo A=b >/dev/null; then fail "went on without a provider's client"; fi
+handed=$(sed '$d' <<<"$handed"; printf 'JABIZ_OIDC_%s=x\n' {FACEBOOK,LINE}_CLIENT_{ID,SECRET} | sed 's/$/0123456789012345678901234567890123/'; echo END)
+if redo FAKE_OTHERS=1 >/dev/null; then fail "emptied a site with other users"; fi
+if redo FAKE_ANSWER=525 >/dev/null; then fail "went on with an address that does not arrive"; fi
+[[ ! -e $work/dropped && -e $work/volume/uploaded ]] || fail "something was deleted before the checks passed"
+out=$(redo A=b) || fail "redo: $out"
+[[ -e $work/dropped && ! -e $work/volume/uploaded ]] || fail "not emptied"
+[[ $(value SPRING_PROFILES_ACTIVE) == social && $(value JABIZ_MFA_KEY) == "$mfa" ]] || fail "settings after redo"
+[[ $(value QB_OIDC_REDIRECT_SPONSOR) == https://quizbuks.com/sponsor/login/oidc ]] || fail "callbacks after redo"
+[[ $("${as_root[@]}" grep -c '^JABIZ_ERASURE_DATASOURCE_' "$env") == 3 ]] || fail "maintenance login after redo"
+grep -qx 'quizbuks.com {' "$work/infra/sites/quizbuks.caddy" || fail "the site's address"
 echo "setup-app: OK"

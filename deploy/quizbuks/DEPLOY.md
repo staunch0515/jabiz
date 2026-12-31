@@ -29,7 +29,7 @@ QuizBuks 是**一个镜像、一个服务**（`<APP_NAME>-app`，容器内端口
 - 本机开发用的 `deploy/quizbuks/compose.dev.yaml`（自带数据库）与服务器无关，部署不使用它。
 
 **发布流程**：工作分支照常经 PR 合入 `1.3/quizbuks`，合入即部署到 staging；在 staging 上确认后，以 PR 把 `1.3/quizbuks` 合并进 `1.3/quizbuks-release`
-（只合并，不变基、不拣选），合入即部署到 production。
+（只合并，不变基、不拣选）。合入不部署：production 只由人启动，GitHub → Actions → **QuizBuks deploy** → Run workflow → 分支选 `1.3/quizbuks-release`、`image-tag` 留空（2026-12-31 起；第一次推送时没有等批准就部署了）。
 
 ## 一次性设置（GitHub）
 
@@ -94,7 +94,7 @@ bash deploy/quizbuks/infra/install.sh      # 可以重复运行：只更新文�
 
 `install.sh` 与 `setup-backup.sh` 之后，在本机运行 `deploy/quizbuks/infra/setup-app.sh`（写法见脚本开头）：它在正式服务器上建数据库与维护连接、写好 `/opt/apps/quizbuks/.env`、
 放好首发配置与 IP 地址库，并做部署前的两项检查；下面第 1–3 节的各步都由它做，不用手工编辑。Anthropic 的密钥、第三方登录与七个管理员邮箱取自测试服务器，邮件设置取自备份的设置；
-Stripe 是占位（付款不开）。首发之前可以重复运行，已有的密钥与密码不变；首发之后它拒绝运行。`setup-app.sh keys` 给出要存进密码管理器的平台密钥。
+Stripe 是占位（付款不开）。首发之前可以重复运行，已有的密钥与密码不变；首发之后它拒绝运行；那时只有 7 个管理账号、想从空库重新首发时，用 `setup-app.sh redo`（先确认网址到达本机、没有别的用户，再清空、重新准备、以已部署的版本启动）。`setup-app.sh keys` 给出要存进密码管理器的平台密钥。
 
 ## 首次部署前（在服务器上，每个环境各做一次）
 
@@ -424,7 +424,7 @@ Cloudflare 的浏览器检查（Browser Integrity Check）与 Bot Fight Mode 把
 **production 与 staging 在同一台服务器上时**（2026-12-31 起不是：见"正式服务器"，那时切换的是 DNS），**production 的第一次部署之前，先把 quizbuks.com 从 staging 移交出来**：上线前 quizbuks.com 暂时与 staging 共用（见"Google AdSense（已撤下）"中的"上线前 quizbuks.com 与 staging 共用"；原因已不存在，已撤销的就不必再移交），
 不先移交，部署写入的 production 站点与临时站点都定义 quizbuks.com，Caddy 拒绝整个配置，服务器上所有网站都无法重新加载。
 
-production：推送 `1.3/quizbuks-release`（见上文"一次性设置"第 3 步）；staging：推送 `1.3/quizbuks`。或 GitHub → Actions → **QuizBuks deploy** →
+staging：推送 `1.3/quizbuks`。production（以及不推送而部署 staging）：GitHub → Actions → **QuizBuks deploy** →
 Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启动在空库上迁移并运行全部启动检查，需要一两分钟（健康检查的 `start_period` 为 180 秒）。
 日志：`docker logs -f quizbuks-app`（staging：`quizbuks-staging-app`）。
 
@@ -569,11 +569,11 @@ Run workflow，分支选该环境的分支，`image-tag` 留空。第一次启�
 4. **重置 staging**：照上一节第 0–5 步（确认对象、可选备份、停应用、删库重建、清文件、首个管理员）。不做第 6 步：下一步的部署就是第一次部署 1.3。
 5. **部署 1.3 到 staging**：合并把部署改为 1.3 的 PR（推送 `1.3/quizbuks` 即部署）。`docker logs -f quizbuks-staging-app` 直到健康、没有 `Platform check failed`，
    再照"首次启动之后"（`operations.md` §3）走一遍。
-6. **production**：staging 确认之后，在 production 的 `.env` 补上第 2 步的变量，从 `1.3/quizbuks` 建 `1.3/quizbuks-release` 并推送（"一次性设置"第 3 步），推送即第一次部署 production。
+6. **production**：staging 确认之后，在 production 的 `.env` 补上第 2 步的变量，从 `1.3/quizbuks` 建 `1.3/quizbuks-release` 并推送（"一次性设置"第 3 步），再手动运行一次部署（上文"发布流程"）。
 
 ## 之后的部署
 
-- **自动**：每次推送 `1.3/quizbuks`（staging）或 `1.3/quizbuks-release`（production）：构建并推送镜像（标签为提交 SHA）→ 按分支渲染站点、上传 compose 与站点 → `deploy-app.sh <APP_NAME> <SHA>`。部署失败时 `deploy-app.sh` 自动回到上一个标签。
+- **自动**：每次推送 `1.3/quizbuks`（staging）；production 由人手动运行（上文"发布流程"）。两者都是：构建并推送镜像（标签为提交 SHA）→ 按分支渲染站点、上传 compose 与站点 → `deploy-app.sh <APP_NAME> <SHA>`。部署失败时 `deploy-app.sh` 自动回到上一个标签。
   两个分支各自排队，互不等待。推送不再测试：合并进这两个分支的改动已在 PR 中检查（平台的 `ci.yml` 与 `quizbuks.yml`，两者都只对 PR 运行），
   启动检查与 `deploy-app.sh` 的健康检查拦住起不来的版本。合并前 PR 落后于目标分支时，先把目标分支合并进 PR、等检查通过再合并。
 - **手动**：GitHub → Actions → **QuizBuks deploy** → Run workflow，分支选环境的分支，`image-tag` 留空即构建并部署该分支的最新提交。从其他分支运行时不构建、不部署。
