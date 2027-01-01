@@ -169,8 +169,8 @@ function Details({ operator }: { operator: Operator }) {
 }
 
 /**
- * The members, current and removed (`qb.admin.operator-members`): naming one by their user id, making them the lead
- * and removing them. A member signs in only with the role `QB_OPERATOR`, which the platform's role assignment gives
+ * The members, current and removed (`qb.admin.operator-members`): naming one chosen by their name or address (by
+ * their user id for who may not search the users), making them the lead and removing them. A member signs in only with the role `QB_OPERATOR`, which the platform's role assignment gives
  * with another administrator's approval: the table says who lacks it.
  */
 function Members({ operatorId }: { operatorId: string }) {
@@ -180,11 +180,12 @@ function Members({ operatorId }: { operatorId: string }) {
   const queryClient = useQueryClient()
   const key = [...OPERATORS_KEY, operatorId, 'members']
   const members = useQuery({ queryKey: key, queryFn: () => readMembers(operatorId) })
-  const [userId, setUserId] = useState('')
+  const [userId, setUserId] = useState<string | null>(null)
   const [lead, setLead] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const writable = can(PERMISSION.operatorsWrite)
+  const chosen = userId?.trim() ?? ''
   const act = async (call: () => Promise<unknown>, done: string) => {
     setBusy(true)
     setProblem(null)
@@ -202,9 +203,9 @@ function Members({ operatorId }: { operatorId: string }) {
   }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (busy || !userId.trim()) return
-    if (await act(() => addMember(operatorId, userId.trim(), lead), t('operator.members.added'))) {
-      setUserId('')
+    if (busy || !chosen) return
+    if (await act(() => addMember(operatorId, chosen, lead), t('operator.members.added'))) {
+      setUserId(null)
       setLead(false)
     }
   }
@@ -255,9 +256,16 @@ function Members({ operatorId }: { operatorId: string }) {
         <form noValidate className="flex flex-wrap items-end gap-4" onSubmit={(event) => void submit(event)}>
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${id}-user`}>{t('operator.members.userId')}</Label>
-            <Input id={`${id}-user`} value={userId} maxLength={128} autoComplete="off" className="w-80"
-              aria-describedby={`${id}-user-hint`} data-testid="member-user"
-              onChange={(event) => setUserId(event.target.value)} />
+            {can(PERMISSION.usersRead)
+              ? (
+                <div className="w-80">
+                  <UserPicker id={`${id}-user`} value={userId} onChange={setUserId}
+                    aria-describedby={`${id}-user-hint`} data-testid="member-user" />
+                </div>
+              )
+              : <Input id={`${id}-user`} value={userId ?? ''} maxLength={128} autoComplete="off" className="w-80"
+                aria-describedby={`${id}-user-hint`} data-testid="member-user"
+                onChange={(event) => setUserId(event.target.value)} />}
             <p id={`${id}-user-hint`} className="text-muted-foreground text-sm">{t('operator.members.userIdHint')}</p>
           </div>
           <div className="flex items-center gap-2 pb-7">
@@ -266,7 +274,7 @@ function Members({ operatorId }: { operatorId: string }) {
             <Label htmlFor={`${id}-lead`} className="font-normal">{t('operator.members.makeLead')}</Label>
           </div>
           <div className="pb-7">
-            <Button type="submit" disabled={busy || !userId.trim()} aria-busy={busy || undefined}
+            <Button type="submit" disabled={busy || !chosen} aria-busy={busy || undefined}
               data-testid="member-add">{t('operator.members.add')}</Button>
           </div>
         </form>

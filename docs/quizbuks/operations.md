@@ -246,6 +246,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20;
 **以首发配置初始化时的人工处理**（F-LAUNCH Q3；配置与运行见首发的方案 `plans/impl/F-LAUNCH.md`）：
 - **运营商成员**：配置中列为某运营商成员的账号，在本人接受邀请、绑定二次验证并拿到角色之后，由首发以系统身份加入其负责人的运营商（`QB_LAUNCH_MEMBER_ADD`，经 `QB_OPERATOR_MEMBER_ADD`，每个账号只做一次）。已是该运营商成员的不再加入（总部此前若已把他设为负责人，不会被改回成员）。
   这一步失败时（`QB_OPERATOR_MEMBER_ELSEWHERE`：已是另一个运营商的成员；`QB_OPERATOR_MEMBERS_FULL`：运营商已满员），首发不重试：总部确认原因后在管理系统中手工执行 `QB_OPERATOR_MEMBER_ADD`。
+  成员的角色要由超级管理员批准时（两位超级管理员都已就位之后），首发把待批准的授予视为已移交：其余账号都办完即结束，之后才批准的成员不会再自动加入。批准后在管理系统的运营商页「成员」中看一下，缺的按姓名或邮箱选人手工添加。
 - **转账审批**：转账审批的消费者（`QB_TRANSFER_APPROVAL_RESULT`）收到所有已决定的审批，首发期间转账的参数（`qb.transfer.enabled`、`qb.transfer.hold-days`、`qb.withdrawal.bank.enabled`）可能还没有值；这只影响转账，不影响内容的审批。
   批准的转账若当时这些参数没有值，转账不会发出，而是以 `NOT_SENDABLE` 驳回，并给财务一条待办；学者随之暂停自动转账，财务确认参数已设好之后，以 `QB_TRANSFER_HOLD_RELEASE` 放行。
 
