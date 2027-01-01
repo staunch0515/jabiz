@@ -137,9 +137,9 @@ function TopUpLimitNote() {
 }
 
 /**
- * That the money is Japanese yen, and about how many US dollars the amount is (the owner, 2027-01-02): a payer abroad
- * read "Kudos" as dollars. The estimate's line is there from the start, so the dialog does not jump while typing; it is
- * left out when the platform has no rate.
+ * What the payer's bank takes and what QuizBuks shows (the owner, 2027-01-02): a dollar card is debited in dollars (the
+ * charge is yen, the bank converts it), the amounts here are always yen. Without an amount or a rate, no
+ * dollars are estimated.
  */
 function YenNote({ method, amount }: { method: TopUpMethod; amount: number | null }) {
   const { t, i18n } = useTranslation(SPONSOR)
@@ -147,17 +147,16 @@ function YenNote({ method, amount }: { method: TopUpMethod; amount: number | nul
   const rate = limit.data?.usdJpy ?? null
   return (
     <div className="bg-muted flex flex-col gap-1 rounded-md p-3 text-sm" data-testid="topup-yen">
-      <p className="font-semibold">{t(`wallet.dialog.yen.${method}`)}</p>
+      <p className="font-semibold" aria-live="polite" data-testid="topup-charged">
+        {rate === null || amount === null ? t(`wallet.dialog.yen.charged.${method}`)
+          : t(`wallet.dialog.yen.estimate.${method}`, { yen: yenFigure(amount, i18n.language),
+            dollars: dollarFigure(amount, rate, i18n.language) })}
+      </p>
+      <p>{t('wallet.dialog.yen.shown', { yen: yenFigure(amount ?? 1, i18n.language) })}</p>
       {rate !== null && (
-        <>
-          <p aria-live="polite" data-testid="topup-dollars">
-            {amount === null ? t('wallet.dialog.yen.idle') : t('wallet.dialog.yen.estimate', {
-              yen: yenFigure(amount, i18n.language), dollars: dollarFigure(amount, rate, i18n.language) })}
-          </p>
-          <p className="text-muted-foreground text-xs">
-            {t('wallet.dialog.yen.rate', { rate: rate.toLocaleString(i18n.language) })}
-          </p>
-        </>
+        <p className="text-muted-foreground text-xs">
+          {t('wallet.dialog.yen.rate', { rate: rate.toLocaleString(i18n.language) })}
+        </p>
       )}
     </div>
   )

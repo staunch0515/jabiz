@@ -1,6 +1,7 @@
 /**
  * What a top-up costs in money (the owner, 2027-01-02): the only place of the sponsor console's own amounts that names
- * currencies. The charge is always whole yen, 1 to a Kudos; the dollars are an estimate at the platform's rate.
+ * currencies. The charge is always whole yen, 1 to a Kudos, which the payer's bank converts to the
+ * card's currency; the dollars are an estimate at the platform's rate.
  */
 
 const grouped = (value: number, digits: number, language: string) =>

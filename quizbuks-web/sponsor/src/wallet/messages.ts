@@ -5,7 +5,7 @@ import { BRAND } from '../qb/brand'
 /**
  * The wallet's texts, part of the console's namespace `sponsor` (added here, next to the pages that use them). The
  * server names the top-up states itself (dictionary) and words its own refusals (`QB_*`). Amounts are filled in by
- * `formatKudos`; no text names another currency, but `dialog.yen`: what the payer is charged is yen (`yen.ts`).
+ * `formatKudos`; no text names another currency, but `dialog.yen`: what the payer's card is debited in, and that the amounts here are yen (`yen.ts`).
  */
 const en = {
   wallet: {
@@ -68,11 +68,12 @@ const en = {
       amount: 'Amount (Kudos)',
       amountHint: 'A whole number of Kudos.',
       yen: {
-        STRIPE: 'Your card is charged in Japanese yen, not US dollars. 1\u00a0Kudos\u00a0=\u00a0¥1 (one yen).',
-        BANK: 'You transfer Japanese yen, not US dollars. 1\u00a0Kudos\u00a0=\u00a0¥1 (one yen).',
-        idle: 'Enter an amount to see about how much it is in US dollars.',
-        estimate: 'You pay ¥{{yen}}, about US${{dollars}}.',
-        rate: 'An estimate at ¥{{rate}} to the US dollar. Your bank sets the actual rate and may add a foreign transaction fee.',
+        charged: { STRIPE: 'Your card is debited in its own currency (a US dollar card in dollars); your bank converts.',
+          BANK: 'Please transfer Japanese yen.' },
+        estimate: { STRIPE: 'Your card is debited in its own currency: about US${{dollars}} on a US dollar card.',
+          BANK: 'Please transfer ¥{{yen}} in Japanese yen, about US${{dollars}}.' },
+        shown: `In ${BRAND.names.en}, amounts are always shown in Japanese yen: ¥{{yen}}\u00a0=\u00a0{{yen}}\u00a0Kudos.`,
+        rate: 'The dollars are an estimate at ¥{{rate}} to the US dollar. Your bank sets the actual rate and may add a fee.',
       },
       range: 'Each top-up: {{min}} to {{max}}.',
       newSponsor: 'As a new Sponsor you can top up {{maxTotal}} in all until {{until}}. Remaining: {{remaining}}.',
@@ -307,11 +308,12 @@ const zh: typeof en = {
       amount: '金额（学分）',
       amountHint: '学分的整数。',
       yen: {
-        STRIPE: '按日元扣款，不是美元。1 学分 = 1 日元。',
-        BANK: '按日元汇款，不是美元。1 学分 = 1 日元。',
-        idle: '输入金额后，这里显示大约是多少美元。',
-        estimate: '实付 {{yen}} 日元，约 {{dollars}} 美元。',
-        rate: '按 1 美元 = {{rate}} 日元估算，仅供参考。实际汇率由你的银行决定，银行可能另收外币手续费。',
+        charged: { STRIPE: '你的卡按卡的货币扣款（美元卡扣美元），由银行换算。',
+          BANK: '请汇日元。' },
+        estimate: { STRIPE: '你的卡按卡的货币扣款：美元卡约扣 {{dollars}} 美元。',
+          BANK: '请汇 {{yen}} 日元，约 {{dollars}} 美元。' },
+        shown: `在${BRAND.names.zh}里，金额一律显示日元：{{yen}} 日元 = {{yen}} 学分。`,
+        rate: '美元数按 1 美元 = {{rate}} 日元估算。实际汇率由银行决定，银行可能另收手续费。',
       },
       range: '每笔充值：{{min}} 至 {{max}}。',
       newSponsor: '新发起方在 {{until}} 之前累计最多可充值 {{maxTotal}}，还可充值 {{remaining}}。',
@@ -546,11 +548,12 @@ const ja: typeof en = {
       amount: '金額（クドス）',
       amountHint: 'クドスの整数で入力してください。',
       yen: {
-        STRIPE: 'お支払いは日本円です（米ドルではありません）。1 クドス = 1 円。',
-        BANK: 'お振り込みは日本円です（米ドルではありません）。1 クドス = 1 円。',
-        idle: '金額を入力すると、米ドルでのおおよその額を表示します。',
-        estimate: 'お支払い額は {{yen}} 円、約 {{dollars}} 米ドルです。',
-        rate: '1 米ドル = {{rate}} 円で計算した目安です。実際のレートはご利用の銀行が決め、海外利用手数料がかかることがあります。',
+        charged: { STRIPE: 'カードの通貨で引き落とされます（米ドルのカードは米ドル）。換算は銀行が行います。',
+          BANK: '日本円でお振り込みください。' },
+        estimate: { STRIPE: 'カードの通貨で引き落とされます。米ドルのカードでは約 {{dollars}} 米ドルです。',
+          BANK: '{{yen}} 円（約 {{dollars}} 米ドル）を日本円でお振り込みください。' },
+        shown: `${BRAND.names.ja}では、金額はすべて日本円で表示します：{{yen}} 円 = {{yen}} クドス。`,
+        rate: '米ドルの額は 1 米ドル = {{rate}} 円で計算した目安です。実際のレートは銀行が決め、手数料がかかることがあります。',
       },
       range: '1 回のチャージ：{{min}}～{{max}}。',
       newSponsor: '新規主催者は {{until}} まで累計 {{maxTotal}} までチャージできます。残り：{{remaining}}。',

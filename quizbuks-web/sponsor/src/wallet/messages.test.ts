@@ -12,7 +12,7 @@ describe('the wallet texts', () => {
       expect(keyPaths(bundle(SPONSOR, lng)), lng).toEqual(expect.arrayContaining(english))
       expect(emptyTexts(SPONSOR, lng), lng).toEqual([])
       const { yen, ...dialog } = walletMessages[lng].wallet.dialog
-      expect(yen.STRIPE, lng).toMatch(/Japanese yen|日元|日本円/)
+      expect(yen.shown, lng).toMatch(/Japanese yen|日元|日本円/)
       expect(JSON.stringify({ ...walletMessages[lng].wallet, dialog }), lng).not.toMatch(/JPY|yen|円|日元|USD|\$/i)
     }
   })
