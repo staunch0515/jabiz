@@ -39,6 +39,9 @@ describe('the postal codes of a condition', () => {
     await waitFor(() => expect(codes()).toHaveLength(8))
     expect(codes()[0]).toBe('98122店在这里')
     expect(codes()).toContainEqual(expect.stringMatching(/^98112约 1\.\d 英里$/))
+    // The board's eight: a downtown tower's own code (98154, 98164, 98174) does not take a neighbourhood's place.
+    expect(codes().map((text) => text!.slice(0, 5)).sort())
+      .toEqual(['98101', '98102', '98104', '98109', '98112', '98121', '98122', '98144'])
     const far = codes().slice(1).map((text) => Number(/约 ([\d.]+)/.exec(text!)![1]))
     expect(far).toEqual([...far].sort((a, b) => a - b))
     expect(container).toHaveTextContent('想选更远的，把上面换成那里的邮编，已经选的会留着。')

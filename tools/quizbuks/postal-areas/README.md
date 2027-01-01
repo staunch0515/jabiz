@@ -3,6 +3,7 @@
 `quizbuks-web/sponsor/src/publishing/postal/us/<前两位>.json` 由 `build.mjs` 生成，不手改。打开选择器时只取用到的几个文件（每个不到 160 KB）。
 
 来源：美国人口普查局 2020 年的 ZIP Code Tabulation Areas（`cb_2020_us_zcta520_500k`，美国政府作品，公有领域）。它是按住址近似画的，只用于信箱的邮编和 2020 年以后新设的没有；页面上照样可以填这些邮编，只是地图上没有。
+一栋楼自己的邮编（不到 0.02 平方英里，如西雅图市中心的 98164）不列在“附近”里，照样可以填（`areas.ts` 的 `nearestTo`）。
 
 重新生成（mapshaper 0.6，只在生成时用，不是应用的依赖）：
 

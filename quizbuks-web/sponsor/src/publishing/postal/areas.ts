@@ -78,8 +78,17 @@ export function milesBetween(a: Area, b: Area): number {
   return Math.hypot((a.x - b.x) * narrowing((a.y + b.y) / 2), a.y - b.y) / 1e4 * MILES_PER_DEGREE
 }
 
-/** The codes nearest to one, near to far, itself first. */
+/** Under this many square miles an area is a single building with a code of its own (an office tower), not a neighbourhood. */
+const ONE_BUILDING = 0.02
+
+function isNeighbourhood({ y, box }: Area): boolean {
+  const degrees = (box.right - box.left) * narrowing(y) * (box.bottom - box.top) / 1e8
+  return degrees * MILES_PER_DEGREE ** 2 >= ONE_BUILDING
+}
+
+/** The codes nearest to one, near to far, itself first. A building's own code is not offered; it can still be typed. */
 export function nearestTo(centre: Area, areas: readonly Area[], count: number): { area: Area; miles: number }[] {
-  return areas.map((area) => ({ area, miles: area === centre ? 0 : milesBetween(centre, area) }))
+  return areas.filter((area) => area === centre || isNeighbourhood(area))
+    .map((area) => ({ area, miles: area === centre ? 0 : milesBetween(centre, area) }))
     .sort((a, b) => a.miles - b.miles).slice(0, count)
 }
