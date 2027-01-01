@@ -3,7 +3,7 @@
  * cities of prefecture level and above in China (with a few county-level cities many know), the prefectures' capitals
  * and the designated cities of Japan, and the largest cities of some other countries. A country with no list, or a
  * city not in it, is typed in the search ("就填「…」"). The profile keeps the city as text, in the language the taker
- * picked it in, as before (only the administration's list of users reads it): the list only offers names.
+ * picked it in; a page shows a city of the list in the interface's language (`cityShown`).
  *
  * One entry is `zh:en[:ja]`; without `ja`, the Japanese is the Chinese (the same characters, for China's cities). The
  * English of China's cities is their pinyin, which also gives their letter in the Chinese list (a character read two
@@ -182,6 +182,17 @@ export function findCity(countryCode: string | null, name: string | null | undef
   const wanted = name.trim().toLocaleLowerCase()
   return CITIES[countryCode]?.cities.find((city) =>
     [city.zh, city.en, city.ja].some((each) => each.toLocaleLowerCase() === wanted))
+}
+
+/**
+ * A stored city as a page shows it: a city of the country's list by its name in the interface's language, whichever it
+ * was picked in; a typed one as typed, and so is a name more than one city of the country has (the English "Suzhou").
+ */
+export function cityShown(countryCode: string | null, name: string, language: string): string {
+  const wanted = name.trim().toLocaleLowerCase()
+  const named = (countryCode ? CITIES[countryCode]?.cities ?? [] : []).filter((city) =>
+    [city.zh, city.en, city.ja].some((each) => each.toLocaleLowerCase() === wanted))
+  return named.length === 1 ? cityName(named[0]!, language) : name.trim()
 }
 
 /** A country's popular cities, as many as asked. */

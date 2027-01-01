@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CITIES, cityKey, cityOfKey } from './cities'
+import { CITIES, cityKey, cityOfKey, cityShown } from './cities'
 
 describe('the city list (Q119r)', () => {
   it('names a city by its country and Chinese name, unique where the English is not', () => {
@@ -14,6 +14,20 @@ describe('the city list (Q119r)', () => {
       keys.forEach((key, i) => expect(cityOfKey(key)).toBe(list.cities[i]))
     }
     expect(cityOfKey('XX:Nowhere')).toBeUndefined()
+  })
+})
+
+describe('a stored city on a page', () => {
+  it('is named in the interface\'s language, whichever it was picked in', () => {
+    expect(cityShown('US', '纽约', 'en')).toBe('New York')
+    expect(cityShown('US', 'New York', 'zh-CN')).toBe('纽约')
+    expect(cityShown('JP', 'Osaka', 'ja')).toBe('大阪')
+  })
+  it('stays as written when typed by hand, or when two cities have the name', () => {
+    expect(cityShown('US', ' Ithaca, upstate ', 'zh')).toBe('Ithaca, upstate')
+    expect(cityShown(null, '纽约', 'en')).toBe('纽约')
+    expect(cityShown('CN', 'Suzhou', 'zh')).toBe('Suzhou')
+    expect(cityShown('CN', '宿州', 'en')).toBe('Suzhou')
   })
 })
 

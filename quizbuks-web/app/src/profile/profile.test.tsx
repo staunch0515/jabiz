@@ -90,11 +90,13 @@ function server(options: {
   history?: Record<string, unknown>[]
   settings?: Record<string, unknown>
   never?: boolean
+  place?: { countryCode: string; city: string }
 } = {}) {
   return frameServer({
     wallet: WALLET,
     history: options.history ?? HISTORY,
     createdAt: '2026-06-15T00:00:00Z',
+    place: options.place,
     extra: (path) => {
       const page = (items: unknown[]) => json(200, { items, offset: 0, limit: 50, total: items.length })
       if (options.never && path === '/api/queries/qb.app.activity') return new Promise<Response>(() => {}) as never
@@ -148,6 +150,15 @@ describe('the heat map (⑮)', () => {
 })
 
 describe('the profile (⑮)', () => {
+  it('names the city in the interface\'s language, whichever it was picked in', async () => {
+    await i18n.changeLanguage('en')
+    server({ place: { countryCode: 'US', city: '纽约' } })
+    const page = await open()
+    expect(within(page).getByTestId('profile-meta')).toHaveTextContent('New YorkJoined June 2026')
+    // The address is the drawer's and the settings', never the profile's.
+    expect(page).not.toHaveTextContent('kai@example.com')
+  })
+
   it('starts with the banner, the picture, share and edit; the name and the line under it', async () => {
     server()
     const page = await open()
@@ -157,8 +168,11 @@ describe('the profile (⑮)', () => {
     expect(within(page).getByTestId('profile-edit')).toHaveTextContent('编辑资料')
     expect(within(page).getByTestId('profile-edit')).toHaveAttribute('href', '/account/profile')
     expect(within(page).getByTestId('profile-name')).toHaveTextContent('Kai')
-    // No city: the country's name; joined in month and year; the streak.
-    expect(within(page).getByTestId('profile-meta')).toHaveTextContent('日本 · 2026年6月加入 · 已连续学习 5 天')
+    // No city: the country's name; joined in month and year; the streak on a line of its own (2027-01-02).
+    expect(within(page).getByTestId('profile-place')).toHaveTextContent('日本')
+    expect(within(page).getByTestId('profile-joined')).toHaveTextContent('2026年6月加入')
+    expect(within(page).getByTestId('profile-streak')).toHaveTextContent('已连续学习 5 天')
+    expect(within(page).getByTestId('profile-meta')).not.toContainElement(within(page).getByTestId('profile-streak'))
     // Board ⑦e2a (v292): no top bar, no second avatar; the cover at the top, ← floating over it in the avatar's slot.
     expect(screen.queryByTestId('area-header')).toBeNull()
     expect(screen.queryByTestId('head-avatar')).toBeNull()
@@ -369,8 +383,8 @@ describe('the profile with nothing yet (⑮e)', () => {
     server({ activity: { answered: 0, passed: 0, activeDays: 0, streak: 0, days: '[]' }, maps: [MAPS[5]], badges: [],
       sponsors: [], history: [] })
     const page = await open()
-    expect(within(page).getByTestId('profile-meta')).toHaveTextContent('日本 · 2026年6月加入')
-    expect(within(page).getByTestId('profile-meta')).not.toHaveTextContent('连续')
+    expect(within(page).getByTestId('profile-meta')).toHaveTextContent('日本2026年6月加入')
+    expect(within(page).queryByTestId('profile-streak')).toBeNull()
     const numbers = within(page).getByTestId('profile-numbers')
     expect(within(numbers).getAllByRole('link').map((link) => link.textContent)).toEqual(
       ['0答过', '0合格', '0点亮的技能点', '0成就'])

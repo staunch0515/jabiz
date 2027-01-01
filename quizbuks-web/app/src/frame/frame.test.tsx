@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import '../messages'
-import { frameServer, prize } from '../test/frameServer'
+import { frameServer, json, prize } from '../test/frameServer'
 
 beforeAll(() => configureClient({ entry: 'app' }))
 beforeEach(() => {
@@ -177,6 +177,10 @@ describe('the navigation (Q113 §9.2)', () => {
     expect(drawer).toHaveClass('w-(--x-drawer)')
     expect(screen.getByTestId('drawer-avatar')).toHaveAttribute('href', '/account')
     expect(screen.getByTestId('drawer-name')).toHaveTextContent('Kai')
+    // Which account this is: its address under the name (the requester, 2027-01-02); how it signs in is not needed.
+    expect(screen.getByTestId('drawer-name').nextElementSibling).toBe(screen.getByTestId('drawer-email'))
+    expect(screen.getByTestId('drawer-email')).toHaveTextContent('kai@example.com')
+    expect(screen.queryByTestId('drawer-signs-in-with')).toBeNull()
     expect(screen.getByTestId('drawer-joined')).toHaveTextContent('Joined June 2026')
     // Board ⑭ (v289): two numbers, Kudos and achievements (a revoked certificate does not count); the prizes to collect
     // are a tag on their row.
@@ -223,6 +227,7 @@ describe('the navigation (Q113 §9.2)', () => {
     expect(head).toHaveClass('hidden', 'xl:flex')
     expect(within(head).getByTestId('side-rail-avatar')).toHaveAttribute('href', '/account')
     expect(within(head).getByTestId('side-rail-name')).toHaveTextContent('Kai')
+    expect(within(head).getByTestId('side-rail-email')).toHaveTextContent('kai@example.com')
     expect(within(head).getByTestId('side-rail-joined')).toHaveTextContent('Joined June 2026')
     await waitFor(() => expect(within(head).getByTestId('side-rail-counts'))
       .toHaveTextContent('1,440 Kudos2 achievements'))
@@ -258,6 +263,21 @@ describe('the navigation (Q113 §9.2)', () => {
     expect(opener.parentElement).toHaveClass('xl:hidden')
     await userEvent.click(opener)
     expect(await screen.findByTestId('drawer')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['Apple\'s hidden address', 'x7k2@privaterelay.appleid.com', { provider: 'apple', kind: 'apple' }, 'Signs in with Apple'],
+    ['no address', null, { provider: 'line', kind: 'line' }, 'Signs in with LINE'],
+  ])('says how the account signs in with %s', async (_, email, identity, words) => {
+    frameServer({ extra: (path) => path === '/api/auth/account/identities' ? json(200, [{ id: 'i1', ...identity }])
+      : path === '/api/auth/me' ? json(200, { userId: 'u1', displayName: 'Kai', email, roles: ['QB_TAKER'],
+        permissions: ['qb.me', 'qb.account.read'], emailVerified: true, idleTimeoutSeconds: 0 }) : undefined })
+    window.history.replaceState(null, '', '/history')
+    render(<App />)
+    await userEvent.click(await screen.findByTestId('head-avatar'))
+    expect(await screen.findByTestId('drawer-signs-in-with')).toHaveTextContent(words)
+    if (email) expect(screen.getByTestId('drawer-email')).toHaveTextContent(email)
+    else expect(screen.queryByTestId('drawer-email')).toBeNull()
   })
 
   it('writes a new taker\'s numbers as 0 (⑦c)', async () => {
