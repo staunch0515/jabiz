@@ -68,6 +68,7 @@ import { useShellState } from '../shell/context'
 import { VerificationTopUpLink } from '../verification/VerificationPage'
 import { FigurePlaceholder, Loading } from '../shell/Placeholder'
 import { NUMERIC } from '../money/format'
+import { dollarFigure, yenFigure } from './yen'
 
 /** The labels of the top-up states, from the server's dictionary (the code until it answered). */
 export function useTopUpStatusLabel() {
@@ -130,6 +131,33 @@ function TopUpLimitNote() {
             : t('wallet.dialog.newSponsorFirst', { maxTotal: formatKudos(data.maxTotal),
               remaining: formatKudos(data.remaining) })}
         </p>
+      )}
+    </div>
+  )
+}
+
+/**
+ * That the money is Japanese yen, and about how many US dollars the amount is (the owner, 2027-01-02): a payer abroad
+ * read "Kudos" as dollars. The estimate's line is there from the start, so the dialog does not jump while typing; it is
+ * left out when the platform has no rate.
+ */
+function YenNote({ method, amount }: { method: TopUpMethod; amount: number | null }) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const limit = useQuery({ queryKey: [...WALLET_QUERY, 'limit'], queryFn: readTopUpLimit })
+  const rate = limit.data?.usdJpy ?? null
+  return (
+    <div className="bg-muted flex flex-col gap-1 rounded-md p-3 text-sm" data-testid="topup-yen">
+      <p className="font-semibold">{t(`wallet.dialog.yen.${method}`)}</p>
+      {rate !== null && (
+        <>
+          <p aria-live="polite" data-testid="topup-dollars">
+            {amount === null ? t('wallet.dialog.yen.idle') : t('wallet.dialog.yen.estimate', {
+              yen: yenFigure(amount, i18n.language), dollars: dollarFigure(amount, rate, i18n.language) })}
+          </p>
+          <p className="text-muted-foreground text-xs">
+            {t('wallet.dialog.yen.rate', { rate: rate.toLocaleString(i18n.language) })}
+          </p>
+        </>
       )}
     </div>
   )
@@ -268,6 +296,7 @@ export function TopUpDialog({ open, onOpenChange, preferred }: {
                 start.reset()
               }} />
             <p id={`${id}-amount-hint`} className="text-muted-foreground text-sm">{t('wallet.dialog.amountHint')}</p>
+            {open && <YenNote method={method} amount={parseKudos(text)} />}
             {open && (method === 'BANK' ? <BankLimitNote /> : <TopUpLimitNote />)}
             {problem && <p id={`${id}-amount-error`} className="text-destructive text-sm">{problem}</p>}
           </div>

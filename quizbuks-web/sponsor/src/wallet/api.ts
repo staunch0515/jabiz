@@ -224,6 +224,8 @@ export interface TopUpLimit {
   maxTotal: number | null
   remaining: number | null
   until: string | null
+  /** The platform's yen of a US dollar, for an estimate only; null when there is none. */
+  usdJpy: number | null
 }
 
 const numOrNull = (value: unknown): number | null => (value == null || value === '' ? null : num(value))
@@ -238,6 +240,7 @@ export async function readTopUpLimit(): Promise<TopUpLimit> {
     maxTotal: numOrNull(row.maxTotal),
     remaining: numOrNull(row.remaining),
     until: str(row.until),
+    usdJpy: numOrNull(row.usdJpy),
   }
 }
 
