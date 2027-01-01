@@ -25,7 +25,7 @@ test('a shop aims a quiz at the postal codes around it; a Learner living there c
   const version = await run(request, sponsor.token, 'QB_QUIZ_PUBLISH_VERSION', { quizId })
   const now = Date.now()
   const saved = await run(request, sponsor.token, 'QB_PUBLICATION_SAVE', { versionId: version.versionId,
-    name: unique('Laundry '), regions: ['US'], startAt: new Date(now - 60_000).toISOString(),
+    name: unique('Laundry '), regions: ['GLOBAL'], startAt: new Date(now - 60_000).toISOString(),
     endAt: new Date(now + 7 * 86_400_000).toISOString(), timeLimitSec: 300, passScore: 1,
     tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 1, reward: 10 }] })
   const publicationId = saved.publicationId as string
@@ -36,6 +36,9 @@ test('a shop aims a quiz at the postal codes around it; a Learner living there c
   await expect(page.getByTestId('publication-wizard')).toHaveAttribute('data-section', 'audience')
   await page.getByTestId('audience-postal-on').click()
   await page.getByTestId('audience-postal-values').click()
+  // For every country, so the picker asks which one's codes (limited to the US, the address would have to be there too).
+  await page.getByTestId('audience-postal-country').click()
+  await page.getByRole('option', { name: '美国', exact: true }).click()
   await page.getByTestId('audience-postal-own').fill('98122')
   await expect(page.getByTestId('audience-postal-codes').getByRole('button')).toHaveCount(8)
   for (const code of ['98122', '98102', '98112', '98144']) await page.getByTestId(`audience-postal-US:${code}`).click()

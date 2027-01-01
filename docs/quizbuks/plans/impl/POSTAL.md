@@ -6,7 +6,7 @@
 
 - **一个普通的条件**：`AudienceCriteria` 加 `postal`（开放的单选，来源 `PROFILE`），存储、匹配、人数、运算「是其中之一」、开放与计费规则全部沿用，匹配的模板一字不改，没有迁移。值为 `国家:邮编`，每国只有一种写法。
 - **学者**：只在「资料」里填（`ProfileForm` 的 `LocationFields`），注册那一步不问。`QB_PROFILE_SAVE` 的 `postalCode`：空白即清除，没送即不变，换了国家即清除，不合该国格式为 `QB_PROFILE_POSTAL_CODE`。
-- **发起方**：`publishing/postal/PostalPicker`（编号、由近到远）与 `PostalMap`（只显示）。发布只限一个国家时不问国家，否则先选国家。没有地图的国家（日本等）一个一个填。
+- **发起方**：`publishing/postal/PostalPicker`（编号、由近到远）与 `PostalMap`（只显示）。发布只限一个国家时不问国家，否则先选国家。限定国家的发布另外要求 IP 也在那里（IP-REGION），邮编不改变这一点。没有地图的国家（日本等）一个一个填。
 - **地图资料**：`tools/quizbuks/postal-areas/`，美国 33,790 个，随页面发布，不用外部的地图服务。
 
 ## 画板对照
