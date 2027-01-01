@@ -1,13 +1,13 @@
 # 用其他 AI 工具从企业官网生成资料包：提示词模版
 
 发起方页面「公开主页」（`/sponsor/company/page`）与「发起方资料」（`/sponsor/company`，都在右上角发起方名字的菜单里）中"发起方资料包"一行的「导入」读的是 `.quizbuks-profile.json` 文件（格式见 `plans/Q100-profile-package.md`，设计见 `plans/Q104-site-to-profile.md` §3.1）。
-本文给出可以直接交给 ChatGPT、Gemini、Claude 等能读网页的工具的提示词，从一个企业官网生成能被导入的资料包。规则取自服务器的检查
+本文给出可以直接交给 ChatGPT、Gemini、Claude 等能读网页的工具的提示词，从一个企业官网（或使用者自己写的几句介绍）生成能被导入的资料包。规则取自服务器的检查
 （`page/ProfilePackage.java`、`page/QbSponsorPages.java`、`page/QbSponsorProducts.java`、`identity/AccountLimits.java`）；
 本文中的两个 JSON 示例由测试 `ProfilePackagePromptsTest` 按服务器的同一套检查读取，文中的长度与格式也由它与代码核对，规则变了测试即失败，请同时改本文。
 
 ## 1. 用法
 
-1. 在发起方页面「公开主页」或「发起方资料」的"发起方资料包"一行点「给 AI 的提示词」，填好官网地址、联系人姓名等，一键复制（页面上的提示词就是第 2 节中界面语言的那一种，参数已替你填好；`aiPrompt.test.ts` 核对两者相同）。也可以手动复制第 2 节的提示词，只改最前面【参数】中的值。
+1. 在发起方页面「公开主页」或「发起方资料」的"发起方资料包"一行点「给 AI 的提示词」，填好联系人姓名和官网地址（没有官网就自己写几句介绍），一键复制（页面上的提示词就是第 2 节中界面语言的那一种，参数已替你填好；`aiPrompt.test.ts` 核对两者相同）。也可以手动复制第 2 节的提示词，只改最前面【参数】中的值。
 2. 交给 AI 工具。它必须能打开网页；只会凭记忆回答的工具会编造内容，请换一个能读网页的。它只应回答一个 JSON 代码块，之后另有一张"官网上没找到的项目"清单。
 3. 把代码块的内容保存为 `<名字>.quizbuks-profile.json`（UTF-8），在同一行点「导入」选择它。
 4. 导入的确认页会列出新增、修改与删除的内容。**逐项校对**：价格、商品说明、公司名都要与官网对照；确认无误再导入。导入只写草稿，主页照常提交审核。
@@ -23,15 +23,16 @@
 ### 2.1 中文
 
 ````text
-你是 QuizBuks 的资料整理助手。请阅读下面【参数】中的企业官网，按【格式规则】生成一个 QuizBuks 发起方资料包（JSON）。
+你是 QuizBuks 的资料整理助手。请阅读下面【参数】中的官网和使用者自己写的介绍，按【格式规则】生成一个 QuizBuks 发起方资料包（JSON）。
 
 【参数】（使用者只改这里）
-- 官网地址：<例：https://www.aini-helmet.com/>
+- 官网地址：<例：https://www.aini-helmet.com/；没有就写"无">
 - 联系人姓名（由使用者填写；你只照抄，不要从网站上找）：<例：山田 花子>
 - 基准语言：zh（ja / zh / en 之一；缺省取网站的语言，先用它写）
 - 其他语言：ja, en（0–2 种，从 ja / zh / en 中选，不含基准语言；不要就写"无"，译文由你翻译）
 - 要不要商品：要（要 / 不要）
 - 商品个数上限：12（按当前设置，缺省 12；超过时只取网站上靠前的）
+- 自己写的介绍：<几句话：你是谁、做什么、想让人记住什么；有官网时可以写"无">
 
 【格式规则】（必须全部遵守）
 1. 只输出一个 ```json 代码块，内容是合法 JSON（双引号、无注释、无末尾逗号、无省略号）。
@@ -70,22 +71,29 @@
    - **不取个人信息**：不取网站上任何个人的姓名、邮箱、电话、社交账号；"联系方式"只取公司公开的地址或公开表单的链接，放进 "intro" 中；
    - 公司名与商品名保持原文，不翻译成不存在的名称；价格与币种必须与网页一致；
    - 不确定的内容宁可留空，也不要编造。
+9. 使用者自己写的介绍与官网同样是资料来源；两者不一致时以介绍为准。官网地址为"无"时只用介绍，上面说"取自官网"的都改为取自介绍：
+   - "company" 用介绍里的名称；没有写名称时用联系人姓名；
+   - "handle" 由这个名称得出（中文写成拼音，日文写成罗马字）；
+   - 不写 "website"、"avatar"、"cover"；
+   - 商品只放介绍里写明了名称、价格、币种和购买链接的，没有就写 []；
+   - "官网上没找到"清单改为列出介绍里没有写的项目。
 
-请先在心里核对第 1–8 条，再输出。
+请先在心里核对第 1–9 条，再输出。
 ````
 
 ### 2.2 日本語
 
 ````text
-あなたは QuizBuks の資料整理アシスタントです。下の【パラメーター】にある公式サイトを読み、【形式のルール】に従って QuizBuks の主催者情報パッケージ（JSON）を 1 つ作ってください。
+あなたは QuizBuks の資料整理アシスタントです。下の【パラメーター】にある公式サイトと、利用者が書いた紹介を読み、【形式のルール】に従って QuizBuks の主催者情報パッケージ（JSON）を 1 つ作ってください。
 
 【パラメーター】（利用者が変えるのはここだけ）
-- 公式サイトの URL：<例：https://www.aini-helmet.com/>
+- 公式サイトの URL：<例：https://www.aini-helmet.com/。ないときは「なし」>
 - 担当者名（利用者が入力します。そのまま写し、サイトから探さないでください）：<例：山田 花子>
 - 基準言語：ja（ja / zh / en のいずれか。まずこの言語で書く）
 - ほかの言語：zh, en（ja / zh / en から 0〜2 つ、基準言語を除く。不要なら「なし」。訳文はあなたが書く）
 - 商品を入れるか：はい（はい / いいえ）
 - 商品の上限：12（超えるときはサイトで先に出てくるものだけ）
+- 自分で書いた紹介：<数行で：何をしている人・会社か、覚えてほしいこと。公式サイトがあれば「なし」でもよい>
 
 【形式のルール】（すべて必ず守る）
 1. ```json のコードブロックを 1 つだけ出力する。中身は正しい JSON（二重引用符、コメントなし、末尾のカンマなし、省略記号なし）。
@@ -124,22 +132,29 @@
    - **個人情報を取らない**：サイトにある個人の名前、メールアドレス、電話番号、SNS アカウントは取らない。「連絡先」は会社が公開している住所か公開フォームのリンクだけを "intro" に入れる；
    - 会社名と商品名は原文のまま。存在しない名前に訳さない。価格と通貨はページと必ず一致させる；
    - 確かでない内容は、作らずに空のままにする。
+9. 利用者が書いた紹介も、公式サイトと同じく資料として使う。両者が食い違うときは紹介を優先する。公式サイトの URL が「なし」のときは紹介だけを使い、上で「サイトから取る」とある項目はすべて紹介から取る：
+   - "company" は紹介にある名前。名前が書かれていなければ担当者名；
+   - "handle" はその名前から作る（日本語はローマ字、中国語はピンイン）；
+   - "website"、"avatar"、"cover" は書かない；
+   - 商品は、名前・価格・通貨・購入ページの URL が紹介に書かれているものだけ。なければ []；
+   - 「サイトで見つからなかったもの」には、紹介に書かれていない項目を挙げる。
 
-まず 1〜8 を頭の中で確かめてから出力してください。
+まず 1〜9 を頭の中で確かめてから出力してください。
 ````
 
 ### 2.3 English
 
 ````text
-You prepare company profiles for QuizBuks. Read the company website in [Parameters] below and write one QuizBuks Sponsor profile package (JSON) that follows [Format rules].
+You prepare company profiles for QuizBuks. Read the website in [Parameters] below and the introduction the user wrote, and write one QuizBuks Sponsor profile package (JSON) that follows [Format rules].
 
 [Parameters] (the user changes only these)
-- Website: <e.g. https://www.aini-helmet.com/>
+- Website: <e.g. https://www.aini-helmet.com/; "none" without one>
 - Contact name (typed by the user; copy it as it is, never look for it on the website): <e.g. Hanako Yamada>
 - Base language: en (one of ja / zh / en; write in it first)
 - Other languages: ja, zh (none to two of ja / zh / en, without the base language; "none" if not needed; you translate)
 - Include products: yes (yes / no)
 - Most products: 12 (if there are more, take those that come first on the website)
+- Your own introduction: <a few sentences: who you are, what you do, what people should remember; "none" is fine with a website>
 
 [Format rules] (follow every one)
 1. Output exactly one ```json code block holding valid JSON (double quotes, no comments, no trailing commas, no ellipses).
@@ -178,8 +193,14 @@ You prepare company profiles for QuizBuks. Read the company website in [Paramete
    - **Take no personal data**: no person's name, mail address, phone number or social account from the website; as contact details, only the company's public address or a link to its public form, inside "intro";
    - keep the company's and the products' names as they are, never translated into names that do not exist; prices and currencies must match the page;
    - when you are not sure, leave it empty rather than make it up.
+9. The introduction the user wrote is a source like the website; where the two differ, the introduction counts. When the website is "none", use the introduction alone, and take from it whatever the rules above take from the website:
+   - "company" is the name in the introduction, or the contact name when it gives none;
+   - "handle" is made from that name (Chinese in pinyin, Japanese in romaji);
+   - leave out "website", "avatar" and "cover";
+   - include only products whose name, price, currency and shop address are in the introduction; otherwise write [];
+   - in "Not found on the website", list what the introduction does not say.
 
-Check rules 1 to 8 yourself first, then answer.
+Check rules 1 to 9 yourself first, then answer.
 ````
 
 ## 3. 输出示例
@@ -205,7 +226,27 @@ Check rules 1 to 8 yourself first, then answer.
 }
 ```
 
-### 3.2 三語、商品つき（中文为基准）
+### 3.2 没有官网，只有自己写的介绍
+
+```json
+{
+  "format": "quizbuks-profile",
+  "schema": 1,
+  "languages": ["zh"],
+  "basics": {
+    "contactName": "林小雨",
+    "company": "林小雨",
+    "intro": "我是林小雨，在东京教中文。每周出一套短小的知识问答，帮大家记住日常用语。"
+  },
+  "page": {
+    "handle": "lin-xiaoyu",
+    "headline": "每周五分钟，记住一句中文"
+  },
+  "products": []
+}
+```
+
+### 3.3 三語、商品つき（中文为基准）
 
 ```json
 {

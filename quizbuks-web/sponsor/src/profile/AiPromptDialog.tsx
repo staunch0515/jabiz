@@ -15,6 +15,7 @@ import { copyText } from './copyText'
 
 /**
  * F-C5: the prompt for another AI tool that writes a profile package from the sponsor's website
+ * or, without one, from what they write about themselves
  * (docs/quizbuks/profile-package-prompts.md). The sponsor types the parameters, the page fills them in and copies the
  * whole text; the rules in it are the server's (ProfilePackagePromptsTest). The contact name is the sponsor's own
  * (the AI never looks for a person on the website, Q104 P5).
@@ -27,16 +28,18 @@ export function AiPromptDialog({ open, onClose }: { open: boolean; onClose: () =
   const page = useQuery({ queryKey: ['qb', 'page-for-prompt'], queryFn: readMySponsorPage, enabled: open })
   const limit = useQuery({ queryKey: PRODUCT_LIMIT_QUERY, queryFn: readProductLimit, enabled: open })
   // What the sponsor typed; until then what the server knows about them.
-  const [typed, setTyped] = useState<{ website?: string; contactName?: string }>({})
+  const [typed, setTyped] = useState<{ website?: string; about?: string; contactName?: string }>({})
   const [baseLanguage, setBaseLanguage] = useState<ContentLanguage>(contentLanguageOf(i18n.language))
   const [others, setOthers] = useState<ContentLanguage[]>([])
   const [withProducts, setWithProducts] = useState(true)
   const website = typed.website ?? page.data?.website ?? ''
+  const about = typed.about ?? sponsor.data?.intro ?? ''
   const contactName = typed.contactName ?? sponsor.data?.contactName ?? ''
-  const prompt = useMemo(() => profilePrompt(contentLanguageOf(i18n.language), { website, contactName, baseLanguage,
+  const prompt = useMemo(() => profilePrompt(contentLanguageOf(i18n.language), { website, about, contactName, baseLanguage,
     otherLanguages: others.filter((language) => language !== baseLanguage), withProducts,
-    maxProducts: limit.data ?? DEFAULT_MAX_PRODUCTS }), [i18n.language, website, contactName, baseLanguage, others, withProducts, limit.data])
-  const ready = website.trim() !== '' && contactName.trim() !== ''
+    maxProducts: limit.data ?? DEFAULT_MAX_PRODUCTS }), [i18n.language, website, about, contactName, baseLanguage, others, withProducts, limit.data])
+  // A website or a few sentences of the sponsor's own: without either an AI would have to make things up.
+  const ready = (website.trim() !== '' || about.trim() !== '') && contactName.trim() !== ''
 
   const copy = async () => {
     if (await copyText(prompt)) notify.success(t('profile.transfer.prompt.copied'))
@@ -54,6 +57,12 @@ export function AiPromptDialog({ open, onClose }: { open: boolean; onClose: () =
             <Label htmlFor={`${id}-website`}>{t('profile.transfer.prompt.website')}</Label>
             <Input id={`${id}-website`} type="url" inputMode="url" placeholder="https://" value={website}
               data-testid="profile-prompt-website" onChange={(event) => setTyped({ ...typed, website: event.target.value })} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor={`${id}-about`}>{t('profile.transfer.prompt.about')}</Label>
+            <Textarea id={`${id}-about`} rows={3} maxLength={5000} value={about} aria-describedby={`${id}-about-hint`}
+              data-testid="profile-prompt-about" onChange={(event) => setTyped({ ...typed, about: event.target.value })} />
+            <p id={`${id}-about-hint`} className="text-muted-foreground text-sm">{t('profile.transfer.prompt.aboutHint')}</p>
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor={`${id}-contact`}>{t('profile.transfer.prompt.contact')}</Label>

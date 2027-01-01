@@ -93,6 +93,23 @@ class ProfileImportIT extends PlayItSupport {
             + "WHERE user_id = ? ORDER BY seq", userId);
     }
 
+    /** F-C5: the document's example of a sponsor without a website (a person, from their own words) is imported too. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void thePromptsExampleWithoutAWebsiteIsImported() throws IOException {
+        String text = Files.readString(Path.of("../../docs/quizbuks/profile-package-prompts.md"));
+        String example = text.substring(text.indexOf("```json\n{", text.indexOf("### 3.2 ")) + 8);
+        Map<String, Object> document = JsonMapper.builder().build()
+            .readValue(example.substring(0, example.indexOf("\n```")), Map.class);
+        String handle = newHandle();
+        ((Map<String, Object>) document.get("page")).put("handle", handle);
+        String token = sponsorToken(newSponsor(unique("s-fc5-own")));
+        run(ProfileTransferProcesses.IMPORT, token, body("document", document));
+        assertThat(query("SELECT headline, website FROM qb_sponsor_page WHERE handle = ?", handle)).singleElement()
+            .satisfies(page -> assertThat(page).containsEntry("headline", "每周五分钟，记住一句中文")
+                .containsEntry("website", null));
+    }
+
     /**
      * F-C5: a file an AI writes by the prompt (docs/quizbuks/profile-package-prompts.md, its example in three languages
      * with products and linked images) is imported as it is; and the images the prompt allows are those the policies take.

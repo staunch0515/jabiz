@@ -226,8 +226,15 @@ describe('the prompt for another AI tool', () => {
     const copy = within(dialog).getByTestId('profile-prompt-copy')
     // No website and no name yet (the server knows neither): nothing to copy.
     expect(copy).toBeDisabled()
-    await userEvent.type(within(dialog).getByTestId('profile-prompt-website'), 'https://aini.example/')
     await userEvent.type(within(dialog).getByTestId('profile-prompt-contact'), 'Sara')
+    expect(copy).toBeDisabled()
+    // No website: a few sentences of one's own are enough.
+    await userEvent.type(within(dialog).getByTestId('profile-prompt-about'), 'I teach Chinese.')
+    expect(copy).toBeEnabled()
+    expect((within(dialog).getByTestId('profile-prompt-text') as HTMLTextAreaElement).value)
+      .toContain('- Website: none\n')
+    await userEvent.clear(within(dialog).getByTestId('profile-prompt-about'))
+    await userEvent.type(within(dialog).getByTestId('profile-prompt-website'), 'https://aini.example/')
     await userEvent.click(within(dialog).getByTestId('profile-prompt-other-ja'))
     expect(copy).toBeEnabled()
     const text = (within(dialog).getByTestId('profile-prompt-text') as HTMLTextAreaElement).value

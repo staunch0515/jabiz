@@ -10,7 +10,7 @@ export interface PromptText { before: string; after: string; fixBefore: string; 
 
 export const PROMPT_TEXTS: Record<ContentLanguage, PromptText> = {
   zh: {
-    before: `你是 %BRAND% 的资料整理助手。请阅读下面【参数】中的企业官网，按【格式规则】生成一个 %BRAND% 发起方资料包（JSON）。
+    before: `你是 %BRAND% 的资料整理助手。请阅读下面【参数】中的官网和使用者自己写的介绍，按【格式规则】生成一个 %BRAND% 发起方资料包（JSON）。
 
 【参数】（使用者只改这里）
 `,
@@ -52,8 +52,14 @@ export const PROMPT_TEXTS: Record<ContentLanguage, PromptText> = {
    - **不取个人信息**：不取网站上任何个人的姓名、邮箱、电话、社交账号；"联系方式"只取公司公开的地址或公开表单的链接，放进 "intro" 中；
    - 公司名与商品名保持原文，不翻译成不存在的名称；价格与币种必须与网页一致；
    - 不确定的内容宁可留空，也不要编造。
+9. 使用者自己写的介绍与官网同样是资料来源；两者不一致时以介绍为准。官网地址为"无"时只用介绍，上面说"取自官网"的都改为取自介绍：
+   - "company" 用介绍里的名称；没有写名称时用联系人姓名；
+   - "handle" 由这个名称得出（中文写成拼音，日文写成罗马字）；
+   - 不写 "website"、"avatar"、"cover"；
+   - 商品只放介绍里写明了名称、价格、币种和购买链接的，没有就写 []；
+   - "官网上没找到"清单改为列出介绍里没有写的项目。
 
-请先在心里核对第 1–8 条，再输出。
+请先在心里核对第 1–9 条，再输出。
 `,
     fixBefore: `下面的 %BRAND% 发起方资料包导入时报错。请只修正报错指出的问题，其他内容保持不变，
 仍按原来的【格式规则】只输出一个 \`\`\`json 代码块。不要为了通过检查而编造内容：
@@ -68,7 +74,7 @@ export const PROMPT_TEXTS: Record<ContentLanguage, PromptText> = {
 `,
   },
   ja: {
-    before: `あなたは %BRAND% の資料整理アシスタントです。下の【パラメーター】にある公式サイトを読み、【形式のルール】に従って %BRAND% の主催者情報パッケージ（JSON）を 1 つ作ってください。
+    before: `あなたは %BRAND% の資料整理アシスタントです。下の【パラメーター】にある公式サイトと、利用者が書いた紹介を読み、【形式のルール】に従って %BRAND% の主催者情報パッケージ（JSON）を 1 つ作ってください。
 
 【パラメーター】（利用者が変えるのはここだけ）
 `,
@@ -110,8 +116,14 @@ export const PROMPT_TEXTS: Record<ContentLanguage, PromptText> = {
    - **個人情報を取らない**：サイトにある個人の名前、メールアドレス、電話番号、SNS アカウントは取らない。「連絡先」は会社が公開している住所か公開フォームのリンクだけを "intro" に入れる；
    - 会社名と商品名は原文のまま。存在しない名前に訳さない。価格と通貨はページと必ず一致させる；
    - 確かでない内容は、作らずに空のままにする。
+9. 利用者が書いた紹介も、公式サイトと同じく資料として使う。両者が食い違うときは紹介を優先する。公式サイトの URL が「なし」のときは紹介だけを使い、上で「サイトから取る」とある項目はすべて紹介から取る：
+   - "company" は紹介にある名前。名前が書かれていなければ担当者名；
+   - "handle" はその名前から作る（日本語はローマ字、中国語はピンイン）；
+   - "website"、"avatar"、"cover" は書かない；
+   - 商品は、名前・価格・通貨・購入ページの URL が紹介に書かれているものだけ。なければ []；
+   - 「サイトで見つからなかったもの」には、紹介に書かれていない項目を挙げる。
 
-まず 1〜8 を頭の中で確かめてから出力してください。
+まず 1〜9 を頭の中で確かめてから出力してください。
 `,
     fixBefore: `下の %BRAND% 主催者情報パッケージを読み込むとエラーになりました。指摘された問題だけを直し、ほかの内容は変えず、
 元の【形式のルール】どおり \`\`\`json のコードブロックを 1 つだけ出力してください。チェックを通すために内容を作り出さないでください：
@@ -126,7 +138,7 @@ export const PROMPT_TEXTS: Record<ContentLanguage, PromptText> = {
 `,
   },
   en: {
-    before: `You prepare company profiles for %BRAND%. Read the company website in [Parameters] below and write one %BRAND% Sponsor profile package (JSON) that follows [Format rules].
+    before: `You prepare company profiles for %BRAND%. Read the website in [Parameters] below and the introduction the user wrote, and write one %BRAND% Sponsor profile package (JSON) that follows [Format rules].
 
 [Parameters] (the user changes only these)
 `,
@@ -168,8 +180,14 @@ export const PROMPT_TEXTS: Record<ContentLanguage, PromptText> = {
    - **Take no personal data**: no person's name, mail address, phone number or social account from the website; as contact details, only the company's public address or a link to its public form, inside "intro";
    - keep the company's and the products' names as they are, never translated into names that do not exist; prices and currencies must match the page;
    - when you are not sure, leave it empty rather than make it up.
+9. The introduction the user wrote is a source like the website; where the two differ, the introduction counts. When the website is "none", use the introduction alone, and take from it whatever the rules above take from the website:
+   - "company" is the name in the introduction, or the contact name when it gives none;
+   - "handle" is made from that name (Chinese in pinyin, Japanese in romaji);
+   - leave out "website", "avatar" and "cover";
+   - include only products whose name, price, currency and shop address are in the introduction; otherwise write [];
+   - in "Not found on the website", list what the introduction does not say.
 
-Check rules 1 to 8 yourself first, then answer.
+Check rules 1 to 9 yourself first, then answer.
 `,
     fixBefore: `Importing the %BRAND% Sponsor profile package below was refused. Fix only the problems listed, leave everything else as it is,
 and output exactly one \`\`\`json code block under the same [Format rules]. Do not make anything up to pass the check:

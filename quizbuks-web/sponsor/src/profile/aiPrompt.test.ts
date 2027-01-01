@@ -11,7 +11,7 @@ const DOCUMENT = resolve(__dirname, '../../../../docs/quizbuks/profile-package-p
 const tokens = (text: string) => text.replaceAll('QuizBuks', BRAND_TOKEN).replaceAll('quizbuks-profile', FORMAT_TOKEN)
 const blocks = [...readFileSync(DOCUMENT, 'utf-8').matchAll(/^````text\n([\s\S]*?)^````/gm)].map((m) => tokens(m[1]))
 const LANGUAGES: ContentLanguage[] = ['zh', 'ja', 'en']
-const PARAMS: PromptParams = { website: ' https://aini.example/ ', contactName: ' 山田 花子 ', baseLanguage: 'ja',
+const PARAMS: PromptParams = { website: ' https://aini.example/ ', about: '', contactName: ' 山田 花子 ', baseLanguage: 'ja',
   otherLanguages: ['ja', 'en'], withProducts: false, maxProducts: 20 }
 /** A parameter's name: its line up to the colon or the remark in brackets. */
 const names = (text: string) => text.split('\n').filter((line) => line.startsWith('- '))
@@ -31,7 +31,7 @@ describe('the prompt for another AI tool', () => {
     // The parameters of the document and of the page carry the same names, in the same order.
     const typed = tokens(profilePrompt(language, PARAMS))
     const filled = names(typed.slice(before.length, typed.length - after.length))
-    expect(filled).toHaveLength(6)
+    expect(filled).toHaveLength(7)
     expect(filled).toEqual(names(main.slice(before.length, main.length - after.length)))
     expect(fix.startsWith(fixBefore)).toBe(true)
     expect(fix.endsWith(fixAfter)).toBe(true)
@@ -51,6 +51,15 @@ describe('the prompt for another AI tool', () => {
     expect(profilePrompt('ja', none)).toContain('- 商品を入れるか：はい\n')
     expect(profilePrompt('en', none)).toContain('- Other languages: none (')
     expect(profilePrompt('en', PARAMS)).toContain('- Include products: no\n')
+  })
+
+  it('takes what the sponsor wrote when there is no website', () => {
+    const own = { ...PARAMS, website: ' ', about: ' 我在东京教中文。 ' }
+    expect(profilePrompt('zh', own)).toContain('- 官网地址：无\n')
+    expect(profilePrompt('zh', own)).toContain('- 自己写的介绍：我在东京教中文。\n')
+    expect(profilePrompt('ja', own)).toContain('- 公式サイトの URL：なし\n')
+    expect(profilePrompt('en', own)).toContain('- Website: none\n')
+    expect(profilePrompt('en', PARAMS)).toContain('- Your own introduction: none\n')
   })
 
   it.each(LANGUAGES)('puts the problems into the fixing prompt as they are (%s)', (language) => {

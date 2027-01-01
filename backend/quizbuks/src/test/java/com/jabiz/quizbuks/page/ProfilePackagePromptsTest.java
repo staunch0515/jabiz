@@ -41,7 +41,7 @@ class ProfilePackagePromptsTest {
         while (blocks.find()) {
             examples.add(blocks.group(1));
         }
-        assertThat(examples).hasSize(2);
+        assertThat(examples).hasSize(3);
         for (String example : examples) {
             Map<String, Object> json = JsonMapper.builder().build().readValue(example, Map.class);
             ProfilePackage.Read read = ProfilePackage.read(json);
@@ -52,7 +52,9 @@ class ProfilePackagePromptsTest {
             assertThat(profile.mailServer()).isNull();
             profile.images().values().forEach(image -> assertThat(image.isLink()).isTrue());
             assertThat(profile.page().handle()).matches(QbSponsorPages.HANDLE_PATTERN);
-            assertThat(profile.page().website()).matches(QbSponsorPages.WEBSITE_PATTERN);
+            if (profile.page().website() != null) {
+                assertThat(profile.page().website()).matches(QbSponsorPages.WEBSITE_PATTERN);
+            }
             for (ProfilePackage.Product product : profile.products()) {
                 assertThat(QbAccounts.CURRENCIES).contains(product.currency());
                 assertThat(product.price().scale()).isLessThanOrEqualTo(QbSponsorProducts.scaleOf(product.currency()));
@@ -68,11 +70,13 @@ class ProfilePackagePromptsTest {
                 .allMatch(s -> s.length() <= QbSponsorPages.HEADLINE_LENGTH);
             assertThat(profile.basics().company().length()).isLessThanOrEqualTo(AccountLimits.COMPANY_LENGTH);
         }
-        // The two examples teach both shapes: one language without products, three languages with them.
+        // The examples teach the shapes: one language without products, no website, three languages with products.
         Map<String, Object> first = JsonMapper.builder().build().readValue(examples.get(0), Map.class);
-        Map<String, Object> second = JsonMapper.builder().build().readValue(examples.get(1), Map.class);
+        Map<String, Object> second = JsonMapper.builder().build().readValue(examples.get(2), Map.class);
         assertThat(ProfilePackage.read(first).profile().languages()).hasSize(1);
         assertThat(ProfilePackage.read(first).profile().products()).isEmpty();
+        assertThat(ProfilePackage.read(JsonMapper.builder().build().readValue(examples.get(1), Map.class)).profile()
+            .page().website()).isNull();
         assertThat(ProfilePackage.read(second).profile().languages()).containsExactly("zh", "ja", "en");
         assertThat(ProfilePackage.read(second).profile().products()).isNotEmpty();
     }
