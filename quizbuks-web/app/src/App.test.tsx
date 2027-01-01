@@ -25,6 +25,8 @@ interface Me {
   profile?: Record<string, unknown> | null
   /** The accounts at identity providers linked already. */
   identities?: Record<string, unknown>[]
+  /** What they told for matching, as stored. */
+  answers?: Record<string, unknown>[]
   /** Q57: the account has the sound effects off. */
   soundOff?: boolean
   /** Q59a: the languages of the quizzes switched on (comma-separated), none when absent. */
@@ -110,11 +112,12 @@ function server(me?: Me, providers: unknown[] = []) {
       case '/api/datasets/urn:jabiz:dataset:me:QbProfile/query':
         return json(200, { items: profile ? [{ id: 'p1', version: 1, attributes: profile }] : [], offset: 0, limit: 1 })
       case '/api/datasets/urn:jabiz:dataset:me:QbProfileAttribute/query':
-        // Q121f (㉗): the profile reads what the taker told for matching (none here).
-        return json(200, { items: [], offset: 0, limit: 100 })
+        // Q121f (㉗): the profile reads what the taker told for matching (none here unless given).
+        return json(200, { items: (me?.answers ?? []).map((attributes) => ({ attributes })), offset: 0, limit: 100 })
       case '/api/datasets/urn:jabiz:dataset:default:QbCountry/query':
         return json(200, { items: [
           { id: 'c1', attributes: { code: 'JP', name: { en: 'Japan', zh: '日本', ja: '日本' } } },
+          { id: 'c3', attributes: { code: 'US', name: { en: 'United States', zh: '美国', ja: 'アメリカ' } } },
           { id: 'c2', attributes: { code: 'FR', name: { en: 'France', zh: '法国', ja: 'フランス' } } },
         ], offset: 0, limit: 300 })
       case '/api/dictionaries/urn:jabiz:dict:quizbuks:currency':
@@ -1226,7 +1229,26 @@ describe('a signed-in Learner', () => {
     await userEvent.click(screen.getByTestId('profile-save'))
     expect(await screen.findByTestId('profile-saved')).toBeInTheDocument()
     expect(posted).toContainEqual({ path: '/api/processes/QB_PROFILE_SAVE/latest', body: {
-      displayName: 'Mei', countryCode: 'JP', city: 'Kyoto', cityKey: 'JP:京都', preferredCurrency: 'EUR', baseRevision: 3 } })
+      displayName: 'Mei', countryCode: 'JP', city: 'Kyoto', cityKey: 'JP:京都', preferredCurrency: 'EUR', postalCode: '', baseRevision: 3 } })
+  })
+
+  // The board 「学者 · 资料：国家、城市、邮编一起填」 (confirmed 2027-01-02).
+  it('fills in the postal code with the country and the city, and clears it with the country', async () => {
+    const { posted } = server({ profile: { displayName: 'Mei', countryCode: 'US', city: null,
+      preferredCurrency: 'USD', revision: 3 }, answers: [{ criterionKey: 'postal', valueCode: 'US:98122' }] })
+    window.history.replaceState(null, '', '/account/profile')
+    render(<App />)
+    const place = await screen.findByTestId('location-fields')
+    const postal = within(place).getByLabelText('Postal code')
+    expect(postal).toHaveValue('98122')
+    expect(place).toHaveTextContent('The city and the postal code are optional.')
+    expect(within(place).getByText('City').compareDocumentPosition(postal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await userEvent.clear(postal)
+    await userEvent.type(postal, '98102-4301')
+    await userEvent.click(screen.getByTestId('profile-save'))
+    expect(await screen.findByTestId('profile-saved')).toBeInTheDocument()
+    expect(posted).toContainEqual({ path: '/api/processes/QB_PROFILE_SAVE/latest', body: expect.objectContaining({
+      countryCode: 'US', postalCode: '98102' }) })
   })
 
   it('ties a refusal to the field it names', async () => {

@@ -1,3 +1,4 @@
+import { Input } from '@jabiz/ui'
 import { ChevronDown } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,14 +16,15 @@ const HOT_IN_FORM = 6
 /**
  * Where the taker lives (boards ㉗ and ㉟b, the same block): the country or region as one filled pill that opens its
  * list (㉟c), the city as the country's popular cities, the one chosen if it is not among them, and "其他城市…", which
- * opens the city's list (㉟d); then why the country is required. Choosing a chosen city again clears it.
+ * opens the city's list (㉟d); on the profile the postal code too (`postal`); then why the country is required. Choosing a chosen city again clears it.
  */
-export function LocationFields({ countries, countryCode, onCountry, city, onCity, countryError, cityError }: {
+export function LocationFields({ countries, countryCode, onCountry, city, onCity, postal, countryError, cityError }: {
   countries: readonly Country[]
   countryCode: string | null
   onCountry: (code: string) => void
   city: string
   onCity: (city: string) => void
+  postal?: { value: string; onChange: (code: string) => void; error?: string }
   countryError?: string
   cityError?: string
 }) {
@@ -65,11 +67,25 @@ export function LocationFields({ countries, countryCode, onCountry, city, onCity
         </div>
         {cityError && <p className="text-destructive text-sm">{cityError}</p>}
       </div>
-      <p id={`${id}-hint`} className="text-muted-foreground text-[13px] leading-normal">{t('set.profile.placeHint')}</p>
+      {postal && (
+        <div className="flex flex-col gap-2">
+          <label htmlFor={`${id}-postal`} className="text-muted-foreground text-sm">{t('set.profile.postal')}</label>
+          <Input id={`${id}-postal`} value={postal.value} maxLength={20} autoComplete="postal-code"
+            className="h-11 w-40" aria-invalid={postal.error ? true : undefined}
+            aria-describedby={postal.error ? `${id}-postal-error` : undefined} data-testid="profile-postal"
+            onChange={(event) => postal.onChange(event.target.value)} />
+          {postal.error && <p id={`${id}-postal-error`} className="text-destructive text-sm">{postal.error}</p>}
+        </div>
+      )}
+      <p id={`${id}-hint`} className="text-muted-foreground text-[13px] leading-normal">
+        {t(postal ? 'set.profile.placeHintPostal' : 'set.profile.placeHint')}</p>
       <CountrySheet open={picking === 'country'} onOpenChange={(open) => setPicking(open ? 'country' : null)}
         countries={countries} value={countryCode} onChoose={(code) => {
-          // Another country's city is no city of this one.
-          if (code !== countryCode) onCity('')
+          // Another country's city is no city of this one, nor its postal code.
+          if (code !== countryCode) {
+            onCity('')
+            postal?.onChange('')
+          }
           onCountry(code)
         }} />
       {countryCode && (

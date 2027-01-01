@@ -10,7 +10,7 @@ export const audiencePricingMenu = {
 
 export const audiencePricingMessages = {
   en: {
-    names: { gender: 'Gender', age: 'Age', occupation: 'Occupation', interest: 'Interests', city: 'City',
+    names: { gender: 'Gender', age: 'Age', occupation: 'Occupation', interest: 'Interests', city: 'City', postal: 'Postal code',
       language: 'Language used', hereAnswered: 'Answered one of their quizzes', herePassed: 'Passed one of their quizzes',
       hereAnswers: 'Times answered with them', hereTier: 'Their level', hereAchievement: 'Holds one of their achievements', tenure: 'Time as a scholar', passes: 'Times passed', platformAchievement: 'A platform achievement',
       custom: 'Custom item (each)' },
@@ -45,7 +45,7 @@ export const audiencePricingMessages = {
     loading: 'Loading…',
   },
   zh: {
-    names: { gender: '性别', age: '年龄', occupation: '职业', interest: '兴趣', city: '城市', language: '使用的语言',
+    names: { gender: '性别', age: '年龄', occupation: '职业', interest: '兴趣', city: '城市', postal: '邮编', language: '使用的语言',
       hereAnswered: '在发起方那里答过某个知识问答', herePassed: '在发起方那里合格过某个知识问答', hereAnswers: '在发起方那里答完几次',
       hereTier: '是发起方的哪一层', hereAchievement: '有发起方的某个成就', tenure: '成为学者多久', passes: '一共合格几次', platformAchievement: '有平台的某个成就', custom: '自定义项目（每条）' },
     rulesTitle: '受众规则',
@@ -79,7 +79,7 @@ export const audiencePricingMessages = {
     loading: '正在读取…',
   },
   ja: {
-    names: { gender: '性別', age: '年齢', occupation: '職業', interest: '興味・関心', city: '都市', language: '使用言語',
+    names: { gender: '性別', age: '年齢', occupation: '職業', interest: '興味・関心', city: '都市', postal: '郵便番号', language: '使用言語',
       hereAnswered: '主催者のクイズに回答した', herePassed: '主催者のクイズに合格した', hereAnswers: '主催者のところで回答した回数',
       hereTier: '主催者のどのレベルか', hereAchievement: '主催者の実績を持っている', tenure: '学者になってからの期間', passes: '合格した回数', platformAchievement: 'プラットフォームの実績', custom: 'カスタム項目（1件ごと）' },
     rulesTitle: 'オーディエンスの条件',

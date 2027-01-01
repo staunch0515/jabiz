@@ -1,0 +1,85 @@
+import { postalCountry } from '../../qb/postal'
+
+/*
+ * The areas of postal codes for the picker of the condition 「邮编」: which codes are near one, and the map that lights
+ * the chosen ones. One file per first two digits (`us/98.json`), read when needed; made by
+ * `tools/quizbuks/postal-areas` (the US Census Bureau's ZIP Code Tabulation Areas: approximate, and codes used for
+ * mailboxes only are not in them). A country without files has no map, and its codes are typed one by one.
+ */
+
+/** An area: its middle and outline in ten-thousandths of a degree, x east and y south. */
+export interface Area {
+  key: string
+  x: number
+  y: number
+  path: string
+  box: Box
+}
+
+export interface Box { left: number; top: number; right: number; bottom: number }
+
+type AreaFile = Record<string, [number, number, string, string[]?]>
+
+const FILES = import.meta.glob<AreaFile>('./*/*.json', { import: 'default' })
+
+const pathOf = (country: string, name: string) => `./${country.toLowerCase()}/${name}.json`
+
+/** Whether the country's areas are there. */
+export const hasAreas = (country: string) => Object.keys(FILES).some((path) => path.startsWith(pathOf(country, '').slice(0, -5)))
+
+/** The box around a path of `M x y l dx dy … z` rings. */
+function boxOf(path: string): Box {
+  const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }
+  for (const ring of path.split('M').slice(1)) {
+    const numbers = (ring.match(/-?\d+/g) ?? []).map(Number)
+    let [x, y] = [0, 0]
+    for (let i = 0; i + 1 < numbers.length; i += 2) {
+      x += numbers[i]
+      y += numbers[i + 1]
+      box.left = Math.min(box.left, x)
+      box.right = Math.max(box.right, x)
+      box.top = Math.min(box.top, y)
+      box.bottom = Math.max(box.bottom, y)
+    }
+  }
+  return box
+}
+
+const split = (key: string) => [postalCountry(key), key.slice(key.indexOf(':') + 1)] as const
+
+async function readFile(country: string, name: string): Promise<AreaFile> {
+  const load = FILES[pathOf(country, name)]
+  return load ? load() : {}
+}
+
+/** The areas around the codes given: each one's own file, and those its nearest are in. */
+export async function readAreas(keys: readonly string[]): Promise<Area[]> {
+  const wanted = new Map<string, [string, string]>()
+  const want = (country: string, name: string) => wanted.set(`${country}/${name}`, [country, name])
+  for (const key of keys) {
+    const [country, code] = split(key)
+    if (!hasAreas(country)) continue
+    want(country, code.slice(0, 2))
+    for (const other of (await readFile(country, code.slice(0, 2)))[code]?.[3] ?? []) want(country, other)
+  }
+  const files = await Promise.all([...wanted.values()].map(async ([country, name]) =>
+    Object.entries(await readFile(country, name)).map(([code, [x, y, path]]) =>
+      ({ key: `${country}:${code}`, x, y, path, box: boxOf(path) }))))
+  return files.flat()
+}
+
+/** How much narrower a degree of longitude is than one of latitude there. */
+export const narrowing = (y: number) => Math.cos((y / 1e4) * Math.PI / 180)
+
+const MILES_PER_DEGREE = 69.05
+
+/** The miles between the middles of two areas. */
+export function milesBetween(a: Area, b: Area): number {
+  return Math.hypot((a.x - b.x) * narrowing((a.y + b.y) / 2), a.y - b.y) / 1e4 * MILES_PER_DEGREE
+}
+
+/** The codes nearest to one, near to far, itself first. */
+export function nearestTo(centre: Area, areas: readonly Area[], count: number): { area: Area; miles: number }[] {
+  return areas.map((area) => ({ area, miles: area === centre ? 0 : milesBetween(centre, area) }))
+    .sort((a, b) => a.miles - b.miles).slice(0, count)
+}

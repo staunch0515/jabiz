@@ -29,6 +29,13 @@ public final class AudienceCriteria {
      * Chinese name, unique in its country where the English is not), written with the profile.
      */
     public static final String CITY = "city";
+    /**
+     * The taker's postal code ({@code US:98122}, {@code JP:1500001}: the country, then the code in capitals without
+     * spaces or hyphens), written with the profile like the city. Where a country's codes have one form it is checked,
+     * so that the same place is never written in two ways; elsewhere letters and digits.
+     */
+    public static final String POSTAL = "postal";
+    private static final String POSTAL_PATTERN = "US:[0-9]{5}|JP:[0-9]{7}|CN:[0-9]{6}|(?!US|JP|CN)[A-Z]{2}:[A-Z0-9]{3,10}";
     /** Q119r: the language of the taker's account (its mail language, else the application's default). */
     public static final String LANGUAGE = "language";
     /** Q119r: the months since the taker became a scholar (lit the scholar gate's node, else made their profile). */
@@ -86,6 +93,7 @@ public final class AudienceCriteria {
             "CULTURE", "SPORTS", "FASHION", "BEAUTY", "FINANCE", "PARENTING", "GAMES", "MUSIC", "BOOKS", "OUTDOORS", "PETS"),
         // Q119r (board S11): a city of the city list, its country first (the code fits value_code's 64).
         AudienceCriterion.open(CITY, "[A-Z]{2}:[^:,]{1,61}", AudienceCriterion.Source.PROFILE, "audience.city"),
+        AudienceCriterion.open(POSTAL, POSTAL_PATTERN, AudienceCriterion.Source.PROFILE, "audience.postal"),
         AudienceCriterion.options(LANGUAGE, false, "audience.language", "zh", "ja", "en")
             .from(AudienceCriterion.Source.DERIVED),
         AudienceCriterion.range(TENURE, 0, MAX_TENURE_MONTHS, AudienceCriterion.Measure.MONTHS_SINCE,
@@ -128,11 +136,11 @@ public final class AudienceCriteria {
 
     /**
      * The rules headquarters manage and price (Q47c): each built-in criterion, and the custom items as one. Their order
-     * is the default one (until headquarters set their own), and is board S11's 「加条件」: 城市 · 年龄 · 性别 · 使用的语言 ·
-     * 职业 · 兴趣, then 在我这里's five (P30), then 在好好学习吧's three, then the custom items (Q119r). Every criterion of {@link #ALL} is in it.
+     * is the default one (until headquarters set their own), and is board S11's 「加条件」: 城市 · 邮编 · 年龄 · 性别 ·
+     * 使用的语言 · 职业 · 兴趣, then 在我这里's five (P30), then 在好好学习吧's three, then the custom items (Q119r). Every criterion of {@link #ALL} is in it.
      */
-    public static final List<String> RULE_KEYS = List.of(CITY, AGE, GENDER, LANGUAGE, OCCUPATION, INTEREST,
-        HERE_ANSWERED, HERE_PASSED, HERE_ANSWERS, HERE_TIER, HERE_ACHIEVEMENT, TENURE, PASSES, PLATFORM_ACHIEVEMENT, CUSTOM_RULE);
+    public static final List<String> RULE_KEYS = List.of(CITY, POSTAL, AGE, GENDER, LANGUAGE, OCCUPATION,
+        INTEREST, HERE_ANSWERED, HERE_PASSED, HERE_ANSWERS, HERE_TIER, HERE_ACHIEVEMENT, TENURE, PASSES, PLATFORM_ACHIEVEMENT, CUSTOM_RULE);
 
     /** Whether a key is a rule's (a built-in criterion's, or the custom items'). */
     public static boolean isRule(String key) {

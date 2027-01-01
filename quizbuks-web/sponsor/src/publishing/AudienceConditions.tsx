@@ -7,6 +7,7 @@ import { criterionOfItem, CUSTOM_ITEMS_PATH, isCustomKey, itemName, optionName, 
 import { CRITERIA, defaultRuleOrder, type Condition, type Criterion } from '../qb/audience'
 import { CITIES, cityKey, cityName, cityOfKey } from '../qb/cities'
 import { HERE_KIND, hereName, inHereOrder, useBuiltInValues } from './conditionValues'
+import { PostalPicker } from './postal/PostalPicker'
 import { MAP_PATH } from '../shell/paths'
 import { useMySponsor } from '../profile/api'
 // The values' join (rows.publication.itemsJoin).
@@ -29,7 +30,8 @@ export function builderCriteria(rules: readonly RulePrice[] | undefined, items: 
   const ruleOf = (key: string) => rules?.find((rule) => rule.ruleKey === key)
   // P30 (S11-2): headquarters' order once read, else the board's (the server's default for a rule without a record).
   const order = (key: string) => ruleOf(key)?.sortOrder ?? defaultRuleOrder(key)
-  const builtIn = [...CRITERIA].sort((a, b) => order(a.key) - order(b.key))
+  const builtIn = [...CRITERIA].sort((a, b) => order(a.key) - order(b.key)
+    || defaultRuleOrder(a.key) - defaultRuleOrder(b.key))
   const custom = (items ?? []).filter((item) => item.status === 'ACTIVE'
     || value.some((condition) => condition.key === item.criterionKey)).map(criterionOfItem)
   return [...builtIn, ...custom]
@@ -262,6 +264,9 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
     // Q119r: the values of the new items are not drawn (S11 draws the chips only): built like the others' popovers.
     const editor = criterion.key === 'city'
       ? <CityPicker label={label} chosen={condition.options ?? []} disabled={disabled} onPick={pickOptions} />
+      : criterion.key === 'postal'
+      ? <PostalPicker label={label} chosen={condition.options ?? []} regions={regions?.value ?? []} disabled={disabled}
+        onPick={pickOptions} />
       : criterion.key === 'platformAchievement'
         ? (achievements.data === undefined
           ? <p className="text-muted-foreground text-sm">{t('publishing.audience.loadingAchievements')}</p>

@@ -1,0 +1,25 @@
+# 邮编条件
+
+需求方 2027-01-01/02：街区里的店（Union Laundry）要把知识问答只发给附近的学者，城市太大。原话："邮编应该和国家城市一起选择"、"邮编是选择用户的条件之一，是要另外计费的"、"就是邮编要和其他条件是一个抽象逻辑，不是特例"、"只是在旁边加一个地图"。原型登记在 `docs/quizbuks/prototypes.md`「邮编条件」。
+
+## 做法
+
+- **一个普通的条件**：`AudienceCriteria` 加 `postal`（开放的单选，来源 `PROFILE`），存储、匹配、人数、运算「是其中之一」、开放与计费规则全部沿用，匹配的模板一字不改，没有迁移。值为 `国家:邮编`，每国只有一种写法。
+- **学者**：只在「资料」里填（`ProfileForm` 的 `LocationFields`），注册那一步不问。`QB_PROFILE_SAVE` 的 `postalCode`：空白即清除，没送即不变，换了国家即清除，不合该国格式为 `QB_PROFILE_POSTAL_CODE`。
+- **发起方**：`publishing/postal/PostalPicker`（编号、由近到远）与 `PostalMap`（只显示）。发布只限一个国家时不问国家，否则先选国家。没有地图的国家（日本等）一个一个填。
+- **地图资料**：`tools/quizbuks/postal-areas/`，美国 33,790 个，随页面发布，不用外部的地图服务。
+
+## 画板对照
+
+| 画板 | 组件 | testid | 与画板的不同 |
+|---|---|---|---|
+| 学者 | `pages/location/LocationFields.tsx` | `profile-postal` | 无 |
+| 发起方 1 | `publishing/postal/PostalPicker.tsx`、`PostalMap.tsx` | `audience-postal-own`、`audience-postal-codes`、`audience-postal-map` | 与其他条件一样在点开的浮层里选，画板画成直接展开在这一行下面 |
+| 发起方 2 | `publishing/AudienceConditions.tsx` | `audience-postal`、`audience-postal-price` | 无 |
+
+## 上线后由人做的
+
+- 运营商的价目表加上「邮编」的日价（建议 30，同城市）：没写的规则日价为 0。首发配置的 `dailyPrice` 已含它。
+- 隐私政策：`first-launch-sample/legal/privacy.*.md` 已写上邮编，在管理系统发布新版本并勾选「须重新同意」。
+
+以后：日本的地图（没有官方的邮编范围，要由日本邮便的资料与 e-Stat 的町丁界拼出）。

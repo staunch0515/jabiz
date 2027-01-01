@@ -2113,7 +2113,7 @@ describe('customer matching (Q47)', () => {
     const offered = within(screen.getByTestId('audience-add')).getByRole('group', { name: "From the Learner's profile" })
     expect(within(offered).getAllByRole('button').map((b) => b.textContent))
       // P30 (S11-2): the board's order while headquarters saved none.
-      .toEqual(['Country or region of residence', 'City', 'Age', 'Gender', 'Language used', 'Occupation', 'Interests'])
+      .toEqual(['Country or region of residence', 'City', 'Postal code', 'Age', 'Gender', 'Language used', 'Occupation', 'Interests'])
     expect(screen.getByTestId('audience-age-on')).toHaveAttribute('data-added', 'true')
     await userEvent.type(screen.getByTestId('audience-find'), 'gen')
     expect(within(offered).getAllByRole('button').map((b) => b.textContent)).toEqual(['Gender'])

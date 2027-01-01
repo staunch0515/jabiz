@@ -63,6 +63,8 @@ export const CRITERIA: readonly Criterion[] = [
   },
   // Q119r (board S11): the city picked from the list (`qb/cities.ts`, `cityKey`), written with the profile.
   { key: 'city', kind: 'SET', options: [], multiple: false, source: 'PROFILE', open: true },
+  // The postal code (`qb/postal.ts`, `postalKey`), written with the profile like the city.
+  { key: 'postal', kind: 'SET', options: [], multiple: false, source: 'PROFILE', open: true },
   // The account's language (its mail language, else the default), never asked.
   { key: 'language', kind: 'SET', options: ['zh', 'ja', 'en'], multiple: false, source: 'DERIVED' },
   // 在好好学习吧: months since becoming a scholar, publications passed, the platform's achievements held.
@@ -84,11 +86,11 @@ export const CRITERIA: readonly Criterion[] = [
 ]
 
 /**
- * The rules' default order (`AudienceCriteria.RULE_KEYS`), board S11's 「＋ 加条件」: 城市 · 年龄 · 性别 · 使用的语言 · 职业 ·
- * 兴趣, 在我这里's five, 在好好学习吧's three, then the custom items. Headquarters' saved order comes first; this is the order
+ * The rules' default order (`AudienceCriteria.RULE_KEYS`), board S11's 「＋ 加条件」: 城市 · 邮编 · 年龄 · 性别 · 使用的语言 ·
+ * 职业 · 兴趣, 在我这里's five, 在好好学习吧's three, then the custom items. Headquarters' saved order comes first; this is the order
  * while the rules are not read (P30, S11-2).
  */
-export const RULE_ORDER: readonly string[] = ['city', 'age', 'gender', 'language', 'occupation', 'interest',
+export const RULE_ORDER: readonly string[] = ['city', 'postal', 'age', 'gender', 'language', 'occupation', 'interest',
   'hereAnswered', 'herePassed', 'hereAnswers', 'hereTier', 'hereAchievement', 'tenure', 'passes', 'platformAchievement',
   'custom']
 
@@ -159,6 +161,17 @@ export async function readMyAnswers(): Promise<Answer[]> {
       limit: 100 },
   }))
   return answersOf((page.items ?? []).map((item) => (item.attributes ?? {}) as Row))
+}
+
+/** The caller's own postal code, as its criterion's value (`US:98122`); null when they gave none. */
+export async function readMyPostalKey(): Promise<string | null> {
+  const page = await unwrap(api.POST('/api/datasets/{resourceId}/query', {
+    params: { path: { resourceId: AUDIENCE.myAttributes } },
+    body: { filters: [{ field: 'criterionKey', op: 'in', values: ['postal'] }], limit: 1 },
+  }))
+  const row = (page.items ?? []).map((item) => (item.attributes ?? {}) as Row)
+    .find((each) => each.criterionKey === 'postal')
+  return row?.valueCode == null ? null : String(row.valueCode)
 }
 
 /** Saves the whole of what the caller tells: a criterion left out is cleared. */

@@ -86,7 +86,7 @@ describe('「在我这里」 (P30, board S11)', () => {
     expect(groups.indexOf('在我这里')).toBeLessThan(groups.indexOf('在好好学习吧'))
     // S11-2: 居住的国家或地区 · 城市 · 年龄 · 性别 · 使用的语言 · 职业 · 兴趣 (while the rules are not read).
     expect(buttons('学者资料').filter((name) => name !== '居住的国家或地区'))
-      .toEqual(['城市', '年龄', '性别', '使用的语言', '职业', '兴趣'])
+      .toEqual(['城市', '邮编', '年龄', '性别', '使用的语言', '职业', '兴趣'])
     // 是我的哪一层 names the Sponsor's tier graph: 「（茶客层级）」.
     await waitFor(() => expect(buttons('在我这里')).toEqual(['答过某个知识问答', '合格过某个知识问答', '在这里答完几次',
       '是我的哪一层（茶客层级）', '有我的某个成就']))

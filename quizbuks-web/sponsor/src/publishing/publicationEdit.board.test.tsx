@@ -346,7 +346,7 @@ describe('board S11 编辑发布（草稿）', () => {
     const profile = within(add).getByRole('group', { name: '学者资料' })
     // In headquarters' order of the rules (here the board's): the board's three groups (P30: 在我这里 too).
     expect(within(profile).getAllByRole('button').map((b) => b.textContent))
-      .toEqual(['居住的国家或地区', '城市', '年龄', '性别', '使用的语言', '职业', '兴趣'])
+      .toEqual(['居住的国家或地区', '城市', '邮编', '年龄', '性别', '使用的语言', '职业', '兴趣'])
     expect(within(add).getAllByRole('group').map((group) => group.getAttribute('aria-label')))
       .toEqual(['学者资料', '在我这里', '在好好学习吧', '自定义项目'])
     // P30: 在我这里's five, as the board's catalog names them (the tier graph's name follows once read: audienceHere.test).

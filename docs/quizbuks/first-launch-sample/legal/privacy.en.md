@@ -22,7 +22,7 @@
 
 **Learners**
 
-- Profile: display name, country or region, city (optional) and profile photo (optional; stored with location and other metadata removed, and erased when changed or deleted)
+- Profile: display name, country or region, city (optional), postal code (optional) and profile photo (optional; stored with location and other metadata removed, and erased when changed or deleted)
 - "About me" (all optional): gender ("prefer not to answer" may be selected), year of birth, occupation, interests, and answers to questions set by Sponsors
 - Quiz answers: answer content, start and submission times, score, pass or fail, rewards and prizes obtained, certificates, and skills lit
 - Records of prize receipt and redemption
@@ -80,7 +80,7 @@ When a Learner answers a Sponsor's quiz, that Sponsor can see the following info
 
 To register a Learner as staff, a Sponsor can confirm that Learner's display name using the ID the Learner has given it. For Learners registered as staff, the Sponsor to which they belong can see the prizes redeemed by that staff member.
 
-What a Learner has entered in "About me" is not provided to Sponsors. When a Sponsor sets conditions on a quiz, it can see only the number of people who meet the conditions (fewer than 20 is shown as "fewer than 20", and larger numbers are rounded down to the nearest 10). Analyses such as the correct-answer rate for each question are provided only as aggregate values, once a certain number of answers (5 by default) has been collected.
+What a Learner has entered in "About me" is not provided to Sponsors. When a Sponsor sets conditions on a quiz, it can see only the number of people who meet the conditions (fewer than 20 is shown as "fewer than 20", and larger numbers are rounded down to the nearest 10). The city and the postal code can be conditions too: a Sponsor who limits a quiz to certain postal codes can tell that those who answer it live in those areas, but does not see the postal code each person entered. Analyses such as the correct-answer rate for each question are provided only as aggregate values, once a certain number of answers (5 by default) has been collected.
 
 Learners see the Sponsor's company name, the name of the person in charge, and the logo together with the quiz. Shared-link pages can be viewed by people who are not signed in, and show the quiz title, reward, number of questions, time limit and the Sponsor's company name.
 

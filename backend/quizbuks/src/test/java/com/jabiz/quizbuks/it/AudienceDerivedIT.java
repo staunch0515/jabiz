@@ -62,6 +62,47 @@ class AudienceDerivedIT extends TreeItSupport {
             .containsExactly(AudienceCodes.UNKNOWN, AudienceCodes.UNKNOWN);
     }
 
+    /** The postal code: a row of matching like the city's, written with the profile and aimed at like any other. */
+    @Test
+    void thePostalCodeIsWrittenWithTheProfileAndAimedAtLikeTheCity() {
+        String taker = newTaker(unique("t-postal"), "US");
+        String token = taker(taker);
+        run("QB_PROFILE_SAVE", token, postalInput("US", "98122"));
+        assertThat(placeRows(taker, "postal")).containsExactly("US:98122");
+        // Not of the country's form: refused, nothing changed.
+        for (String wrong : List.of("9812", "98122-1234", "1500001")) {
+            assertThat(codes(refused("QB_PROFILE_SAVE", token, postalInput("US", wrong), 422)))
+                .containsExactly(AccountCodes.POSTAL_CODE);
+        }
+        assertThat(placeRows(taker, "postal")).containsExactly("US:98122");
+        // A page that does not send it leaves it; with the city, each has its row.
+        run("QB_PROFILE_SAVE", token, profileInput("US", "Seattle", "US:西雅图"));
+        assertThat(placeRows(taker, "postal")).containsExactly("US:98122");
+        assertThat(cityRows(taker)).containsExactly("US:西雅图");
+
+        String sponsor = newSponsor(unique("s-postal"));
+        credit(sponsor, 100_000);
+        String near = liveWith(sponsor, "Near the shop", condition("postal", List.of("US:98102", "US:98122"), null, null));
+        String elsewhere = newTaker(unique("t-postal-far"), "US");
+        run("QB_PROFILE_SAVE", taker(elsewhere), postalInput("US", "10001"));
+        assertThat(feed(token, "US", Map.of())).extracting(row -> row.get("publicationId")).contains(near);
+        assertThat(feed(taker(elsewhere), "US", Map.of())).extracting(row -> row.get("publicationId"))
+            .doesNotContain(near);
+        Map<String, Object> page = Map.of("publicationId", near, "at", clock.instant().toString(), "country", "US");
+        assertThat(items("qb.app.publication", token, Map.of("params", page))).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("matched", true));
+        assertThat(items("qb.app.publication", taker(elsewhere), Map.of("params", page))).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("matched", false));
+
+        // Another country's code goes with the country; blank clears it.
+        run("QB_PROFILE_SAVE", token, profileInput("JP", null, null));
+        assertThat(placeRows(taker, "postal")).isEmpty();
+        run("QB_PROFILE_SAVE", token, postalInput("JP", "1500001"));
+        assertThat(placeRows(taker, "postal")).containsExactly("JP:1500001");
+        run("QB_PROFILE_SAVE", token, postalInput("JP", ""));
+        assertThat(placeRows(taker, "postal")).isEmpty();
+    }
+
     @Test
     void theDerivedCriteriaAgreeBetweenTheTemplatesAndJavaAndTheStartFollowsThem() {
         String sponsor = newSponsor(unique("s-q119r"));
@@ -233,8 +274,18 @@ class AudienceDerivedIT extends TreeItSupport {
     }
 
     private List<String> cityRows(String userId) {
-        return query("SELECT value_code FROM qb_profile_attribute WHERE user_id = ? AND criterion_key = 'city'",
-            userId).stream().map(row -> (String) row.get("value_code")).toList();
+        return placeRows(userId, "city");
+    }
+
+    private Map<String, Object> postalInput(String country, String postalCode) {
+        Map<String, Object> input = profileInput(country, null, null);
+        input.put("postalCode", postalCode);
+        return input;
+    }
+
+    private List<String> placeRows(String userId, String criterion) {
+        return query("SELECT value_code FROM qb_profile_attribute WHERE user_id = ? AND criterion_key = ?",
+            userId, criterion).stream().map(row -> (String) row.get("value_code")).toList();
     }
 
     private Map<String, Object> profileInput(String country, String city, String cityKey) {

@@ -1,0 +1,19 @@
+# 美国邮编的范围（发起方条件「邮编」旁的地图）
+
+`quizbuks-web/sponsor/src/publishing/postal/us/<前两位>.json` 由 `build.mjs` 生成，不手改。打开选择器时只取用到的几个文件（每个不到 160 KB）。
+
+来源：美国人口普查局 2020 年的 ZIP Code Tabulation Areas（`cb_2020_us_zcta520_500k`，美国政府作品，公有领域）。它是按住址近似画的，只用于信箱的邮编和 2020 年以后新设的没有；页面上照样可以填这些邮编，只是地图上没有。
+
+重新生成（mapshaper 0.6，只在生成时用，不是应用的依赖）：
+
+```sh
+curl -O https://www2.census.gov/geo/tiger/GENZ2020/shp/cb_2020_us_zcta520_500k.zip && unzip cb_2020_us_zcta520_500k.zip
+npx mapshaper@0.6 cb_2020_us_zcta520_500k.shp -filter-fields ZCTA5CE20 \
+  -simplify variable "interval=Math.max(50, Math.min(800, Math.sqrt(this.area)/20))" keep-shapes -clean \
+  -o us.json format=geojson precision=0.0001
+node tools/quizbuks/postal-areas/build.mjs us.json quizbuks-web/sponsor/src/publishing/postal/us
+```
+
+城里的小块画得细（50 米），乡下的大块画得粗（至多 800 米）。
+
+别的国家（先是日本）：把同样格式的文件放进 `postal/<国家代码>/<前两位>.json` 即有地图，页面不用改；国家的代码按 `qb/postal.ts` 的形式（日本为 7 位数字）。

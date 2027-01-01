@@ -79,13 +79,13 @@ class AudienceCriteriaTest {
     @Test
     void theCriteriaHaveDistinctKeysAndBillingKeys() {
         assertThat(AudienceCriteria.ALL).extracting(AudienceCriterion::key).doesNotHaveDuplicates()
-            .containsExactly("gender", "age", "occupation", "interest", "city", "language", "tenure", "passes",
+            .containsExactly("gender", "age", "occupation", "interest", "city", "postal", "language", "tenure", "passes",
                 "platformAchievement", "hereAnswered", "herePassed", "hereAnswers", "hereTier", "hereAchievement");
         assertThat(AudienceCriteria.ALL).extracting(AudienceCriterion::billingKey).doesNotHaveDuplicates()
             .allMatch(key -> key.startsWith("audience."));
         // Each is a rule of its own (priced and opened apart), the custom items one more.
         // In board S11's order (Q119r): the default one until headquarters set theirs; every criterion is one.
-        assertThat(AudienceCriteria.RULE_KEYS).containsExactly("city", "age", "gender", "language", "occupation",
+        assertThat(AudienceCriteria.RULE_KEYS).containsExactly("city", "postal", "age", "gender", "language", "occupation",
             "interest", "hereAnswered", "herePassed", "hereAnswers", "hereTier", "hereAchievement", "tenure", "passes", "platformAchievement",
             "custom");
         assertThat(AudienceCriteria.RULE_KEYS).containsAll(AudienceCriteria.ALL.stream().map(AudienceCriterion::key).toList());
@@ -125,6 +125,15 @@ class AudienceCriteriaTest {
     }
 
     @Test
+    void aPostalCodeIsItsCountryAndTheCodeInOneForm() {
+        assertThat(AudienceCriteria.conditionProblems(List.of(new ConditionInput("postal",
+            List.of("US:98122", "JP:1500001", "CN:200001", "GB:SW1A1AA", "TW:100"), null, null)))).isEmpty();
+        assertThat(AudienceCriteria.conditionProblems(List.of(new ConditionInput("postal",
+            List.of("98122", "US:9812", "US:98122-1234", "JP:150-0001", "GB:SW1A 1AA", "GB:sw1a1aa"), null, null))))
+            .extracting(Violation::ruleCode).hasSize(6).containsOnly(AudienceCodes.OPTION);
+    }
+
+    @Test
     void q119rOnlyTheAllowedAchievementsMayBeNamed() {
         String ours = "0190a5b2-7c3d-7e8f-9a0b-1c2d3e4f5a6b";
         String other = "0190a5b2-7c3d-7e8f-9a0b-1c2d3e4f5a6c";
@@ -138,8 +147,9 @@ class AudienceCriteriaTest {
     void q119rTheCityAndTheDerivedCriteriaAreNeverToldAsAnswers() {
         assertThat(AudienceCriteria.answerProblems(List.of(
             new AnswerInput("city", List.of("CN:上海"), null),
+            new AnswerInput("postal", List.of("US:98122"), null),
             new AnswerInput("language", List.of("zh"), null),
             new AnswerInput("passes", null, 3)), 2026))
-            .extracting(Violation::ruleCode).containsOnly(AudienceCodes.UNKNOWN).hasSize(3);
+            .extracting(Violation::ruleCode).containsOnly(AudienceCodes.UNKNOWN).hasSize(4);
     }
 }

@@ -5,6 +5,7 @@ import { runQuery } from '@jabiz/client'
 import { criterionOf, type Condition } from '../qb/audience'
 import { AUDIENCE } from '../qb/ids'
 import { cityName, cityOfKey } from '../qb/cities'
+import { postalText } from '../qb/postal'
 import { QB } from '../qb/messages'
 import { SPONSOR } from '../messages'
 import { useMySponsor } from '../profile/api'
@@ -118,6 +119,7 @@ export function useBuiltInValues(enabled = true, hereEnabled = enabled) {
       const city = cityOfKey(code)
       return city ? cityName(city, lang) : code.slice(code.indexOf(':') + 1)
     }
+    if (key === 'postal') return postalText(code)
     if (key === 'platformAchievement') {
       const found = achievements.data?.find((a) => a.achievementId === code)
       return (found && textIn(found.name, lang, found.original)) || '…'

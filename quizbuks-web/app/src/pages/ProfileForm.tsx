@@ -7,11 +7,12 @@ import { useTranslation } from 'react-i18next'
 import { Loading, RowPlaceholder } from '../frame/Placeholder'
 import { browserHints, currencyOf, guessCountry } from '../country'
 import { APP } from '../messages'
-import { readMyAnswers, saveMyAnswers } from '../qb/audience'
+import { readMyAnswers, readMyPostalKey, saveMyAnswers } from '../qb/audience'
 import { readCountries, readCurrencies, saveProfile, type Country, type Profile, type ProfileOutput } from '../qb/api'
 import { CONSENTS_QUERY, useMyConsents } from '../qb/ConsentGate'
 import { CODE, LEGAL } from '../qb/ids'
 import { QB } from '../qb/messages'
+import { postalCode, postalKey, postalText } from '../qb/postal'
 import { fieldProblem, generalProblem, problemText } from '../qb/problems'
 import { acceptedVersions } from '../qb/TermsAgreement'
 import './account/messages'
@@ -22,7 +23,10 @@ import { WelcomeAgree } from './WelcomeAgree'
 /** The query of the caller's profile, which the routes read too. */
 export const PROFILE_QUERY = ['qb', 'profile'] as const
 
-const FIELDS = ['displayName', 'countryCode', 'city', 'preferredCurrency', 'acceptTerms'] as const
+/** The query of the caller's own postal code. */
+export const POSTAL_QUERY = ['qb', 'profile', 'postal'] as const
+
+const FIELDS = ['displayName', 'countryCode', 'city', 'postalCode', 'preferredCurrency', 'acceptTerms'] as const
 
 /** The bar at the bottom of the page that holds the button (㉗ ㉟b), above the bottom menu where there is one. */
 /** ㉟b's 开始 and ㉗'s 保存: solid like every other primary button of the app (black; a light pill in the dark appearance). */
@@ -90,25 +94,28 @@ export function ProfileForm({ profile, mode, onSaved, children }: {
   const countries = useQuery({ queryKey: ['qb', 'countries'], queryFn: readCountries, staleTime: Infinity })
   const currencies = useQuery({ queryKey: ['qb', 'currencies', i18n.language], queryFn: readCurrencies })
   const answers = useQuery({ queryKey: ANSWERS_QUERY, queryFn: readMyAnswers, enabled: mode === 'profile' })
+  const postal = useQuery({ queryKey: POSTAL_QUERY, queryFn: readMyPostalKey, enabled: mode === 'profile' })
   const { t } = useTranslation(QB)
-  const failed = countries.error ?? currencies.error ?? (mode === 'profile' ? answers.error : null)
+  const failed = countries.error ?? currencies.error ?? (mode === 'profile' ? answers.error ?? postal.error : null)
   if (failed) {
     return <p className="text-destructive text-sm" role="alert" data-testid="profile-load-error">{problemText(failed) || t('failed')}</p>
   }
-  if (!countries.data || !currencies.data || (mode === 'profile' && !answers.data)) {
+  if (!countries.data || !currencies.data || (mode === 'profile' && (!answers.data || postal.data === undefined))) {
     return <Loading data-testid="profile-loading"><RowPlaceholder count={4} /></Loading>
   }
   return <ProfileFields profile={profile} countries={countries.data} currencies={currencies.data.map((c) => c.code)}
-    details={mode === 'profile' ? detailsOf(answers.data ?? []) : null} mode={mode} onSaved={onSaved}>
+    details={mode === 'profile' ? detailsOf(answers.data ?? []) : null} mode={mode}
+    savedPostal={postal.data ? postalText(postal.data) : ''} onSaved={onSaved}>
     {children}
   </ProfileFields>
 }
 
-function ProfileFields({ profile, countries, currencies, details: savedDetails, mode, onSaved, children }: {
+function ProfileFields({ profile, countries, currencies, details: savedDetails, savedPostal, mode, onSaved, children }: {
   profile: Profile | null
   countries: Country[]
   currencies: string[]
   details: DetailsValues | null
+  savedPostal: string
   mode: 'profile' | 'welcome'
   onSaved?: (output: ProfileOutput) => void
   children?: ReactNode
@@ -128,6 +135,7 @@ function ProfileFields({ profile, countries, currencies, details: savedDetails, 
     return guessCountry(languages, timeZone, new Set(countries.map((c) => c.code)))
   })
   const [city, setCity] = useState(() => profile?.city ?? '')
+  const [postal, setPostal] = useState(savedPostal)
   const [details, setDetails] = useState<DetailsValues | null>(savedDetails)
   const [savedAs, setSavedAs] = useState(savedDetails)
   const [outcome, setOutcome] = useState<'saved' | 'partial' | null>(null)
@@ -144,11 +152,20 @@ function ProfileFields({ profile, countries, currencies, details: savedDetails, 
         city: city.trim() === '' ? null : city.trim(),
         preferredCurrency: currencyFor(profile, countryCode, currencies),
         baseRevision: profile?.revision ?? null,
+        ...(welcome ? {} : { postalCode: postalCode(countryCode, postal) }),
         ...(asksTerms ? { acceptTerms, ...acceptedVersions(terms.data) } : {}),
       })
       // The consents first: once the profile is complete, the prompt reads them, and must not see the old ones.
       await queryClient.invalidateQueries({ queryKey: CONSENTS_QUERY })
       await queryClient.invalidateQueries({ queryKey: PROFILE_QUERY })
+      if (!welcome) {
+        // The next visit starts from it; what the taker can answer follows it.
+        queryClient.setQueryData(POSTAL_QUERY, postalKey(countryCode ?? '', postal))
+        if (postal !== savedPostal) {
+          await Promise.all([['qb', 'feed'], ['qb', 'publication']].map((queryKey) =>
+            queryClient.invalidateQueries({ queryKey })))
+        }
+      }
       if (details && savedAs && !sameDetails(details, savedAs)) {
         try {
           await saveMyAnswers(toAnswers(details))
@@ -204,7 +221,8 @@ function ProfileFields({ profile, countries, currencies, details: savedDetails, 
         )}
       </div>
       <LocationFields countries={countries} countryCode={countryCode} onCountry={edit(setCountryCode)}
-        city={city} onCity={edit(setCity)} countryError={problem('countryCode')} cityError={problem('city')} />
+        city={city} onCity={edit(setCity)} countryError={problem('countryCode')} cityError={problem('city')}
+        postal={welcome ? undefined : { value: postal, onChange: edit(setPostal), error: problem('postalCode') }} />
       {details && (
         <>
           <div aria-hidden className="bg-border mt-[18px] h-px" />
