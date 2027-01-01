@@ -13,6 +13,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.TestPropertySource;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -29,6 +31,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * once a taker ({@code QB_VIDEO_VIEW_REPORT}), by the definitions of "who may see it" a start uses, each of them
  * checked here; ended by the sponsor, or by the minute's job once the planned viewers have all watched.
  */
+// The addresses are ForeignVideoIT's: Japan, unless a test says where it is.
+@TestPropertySource(properties = {"jabiz.geoip.database=src/test/resources/geoip/test-countries.csv",
+    "jabiz.security.trusted-proxies=10.0.0.0/8"})
+@Import(ForeignVideoIT.Connection.class)
 class VideoPublicationIT extends PlayItSupport {
 
     /** A site mainland China plays (F-S11): the tests' unknown address counts as mainland China. */
@@ -42,6 +48,7 @@ class VideoPublicationIT extends PlayItSupport {
 
     @AfterEach
     void onlyInserted() {
+        ForeignVideoIT.address = ForeignVideoIT.JAPAN;
         assertNothingUpdated();
     }
 
@@ -353,7 +360,9 @@ class VideoPublicationIT extends PlayItSupport {
         // A foreign video from mainland China (the tests' unknown address): kept out.
         String foreign = liveVideo(sponsor, FOREIGN, 100, Map.of());
         assertThat(card(foreign)).containsEntry("foreign_video", true);
+        ForeignVideoIT.address = ForeignVideoIT.UNKNOWN;
         assertThat(watch(jp, foreign)).isEqualTo(VideoViewRules.NOT_VISIBLE);
+        ForeignVideoIT.address = ForeignVideoIT.JAPAN;
 
         // Blocked by the taker: not counted until unblocked.
         String blocked = liveVideo(sponsor, 100);
