@@ -34,6 +34,7 @@ const en = {
       // Q122a (⑭, the glossary ⑦b's "我的" menu): the drawer's own rows and numbers; My page keeps `me.*`.
       items: { home: 'Profile', kudos: 'Kudos', prizes: 'Prizes', skills: 'Skills', achievements: 'Achievements', share: 'Share', settings: 'Settings' },
       joined: 'Joined {{date}}',
+      signsInWith: 'Signs in with {{names}}',
       toClaim: '{{count}} to claim',
       numbers: { kudos: 'Kudos', achievements_one: 'achievement', achievements_other: 'achievements' } },
     aside: { label: 'More', prizesTitle: 'Prizes to collect', prizesNone: 'Nothing to collect', worth: 'Worth {{amount}}', by: 'by {{date}}',
@@ -143,6 +144,7 @@ const zh = {
       more: { sponsor: '发起方账号', staff: '店员柜台', becomeSponsor: '成为发起方', live: '进行中 {{count}}', fundsShort: '资金不足' },
       items: { home: '主页', kudos: '学分', prizes: '奖品', skills: '技能', achievements: '成就', share: '分享', settings: '设置' },
       joined: '{{date}}加入',
+      signsInWith: '用 {{names}} 登录',
       toClaim: '{{count}} 份待领取',
       numbers: { kudos: '学分', achievements_one: '成就', achievements_other: '成就' } },
     aside: { label: '辅助栏', prizesTitle: '待领奖品', prizesNone: '没有待领的奖品', worth: '价值 {{amount}}', by: '{{date}}前', pass: '出示领奖码',
@@ -253,6 +255,7 @@ const ja = {
       more: { sponsor: '主催者アカウント', staff: 'スタッフカウンター', becomeSponsor: '主催者になる', live: '進行中 {{count}}', fundsShort: '資金不足' },
       items: { home: 'プロフィール', kudos: 'クドス', prizes: '賞品', skills: 'スキル', achievements: '実績', share: 'シェア', settings: '設定' },
       joined: '{{date}}に参加',
+      signsInWith: '{{names}} でログイン',
       toClaim: '受け取り待ち {{count}}',
       numbers: { kudos: 'クドス', achievements_one: '実績', achievements_other: '実績' } },
     aside: { label: 'サブメニュー', prizesTitle: '受け取り待ちの賞品', prizesNone: '受け取り待ちの賞品はありません',

@@ -1,7 +1,7 @@
 import { i18n, useAuth } from '@jabiz/client'
 import { Button, cn, notify, PageState } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
-import { Award, ChevronRight, Share } from 'lucide-react'
+import { Award, CalendarDays, ChevronRight, Flame, MapPin, Share, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Avatar } from '../avatar/Avatar'
@@ -21,12 +21,14 @@ import { answeredRow } from '../pages/HistoryPage'
 import { PROFILE_QUERY } from '../pages/ProfileForm'
 import { accountPath } from '../pages/accountPaths'
 import { readMyProfile } from '../qb/api'
+import { cityShown } from '../qb/cities'
 import { brandNameIn } from '../qb/sponsorShown'
 import { ThumbBlank } from '../qb/view/ThumbBlank'
 import { pickText, type I18nText } from '../qb/legal'
 import { QB } from '../qb/messages'
 import { sponsorPagePath } from '../qb/page'
 import { readHistory, type HistoryRow } from '../qb/play'
+import { Phrases } from '../qb/phrases/Phrases'
 import { problemText } from '../qb/problems'
 import { Link } from '../qb/router'
 import { useSoundSetting } from '../qb/SoundSettings'
@@ -39,7 +41,7 @@ import './messages'
 /*
  * The taker's profile (T1, boards ⑮ and ⑮e, canvas v1796613468-6445; docs/quizbuks/plans/impl/T1.md; v289: the one
  * top bar 「主页」 first, then the banner), the avatar over its edge with "share" and "edit profile" beside it; the
- * name, the place, since when and the streak; the four numbers; the last 12 weeks; skills, achievements, the Sponsors
+ * name, the place and since when on a line, the streak on its own; the four numbers; the last 12 weeks; skills, achievements, the Sponsors
  * visited most and the latest attempts. ⑮e: nothing answered yet, one block for skills and achievements with the way to the home page.
  */
 
@@ -65,15 +67,28 @@ function joinedText(createdAt: string | null | undefined): string | null {
   return new Intl.DateTimeFormat(i18n.language, { year: 'numeric', month: 'long' }).format(at)
 }
 
-/** Where the taker lives: the city, else the country by its name. */
+/** Where the taker lives: the city in the interface's language, else the country by its name. */
 function placeText(city: string | null | undefined, country: string | null | undefined): string | null {
-  if (city?.trim()) return city.trim()
+  if (city?.trim()) return cityShown(country ?? null, city, i18n.language)
   if (!country) return null
   try {
     return new Intl.DisplayNames([i18n.language], { type: 'region' }).of(country) ?? country
   } catch {
     return country
   }
+}
+
+/**
+ * One fact about the taker under the name: its icon and its words on one line, never broken inside (the requester,
+ * 2027-01-02: the place, since when and the streak in one sentence were not clear). Only a very long typed place is cut.
+ */
+function Fact({ icon: Icon, children, testId }: { icon: LucideIcon; children: string; testId: string }) {
+  return (
+    <span className="flex max-w-full min-w-0 items-center gap-1" data-testid={testId}>
+      <Icon aria-hidden className="size-4 shrink-0" />
+      <span className="truncate">{children}</span>
+    </span>
+  )
 }
 
 const PILL = 'border-qb-outline text-foreground flex h-11 w-full items-center justify-center rounded-full border text-[15px] font-bold'
@@ -145,10 +160,12 @@ function Figure({ to, value, label, tone, testId, first }: {
   to: string; value: number; label: string; tone?: 'primary' | 'reward'; testId: string; first?: boolean }) {
   return (
     <Link to={to} data-testid={testId} aria-label={`${label} ${value}`}
-      className={cn('text-foreground flex min-w-0 flex-col items-center gap-0.5 px-1 py-3', !first && 'border-border border-l')}>
+      className={cn('text-foreground flex flex-col items-center gap-0.5 px-0.5 py-3', !first && 'border-border border-l')}>
       <span className={cn('text-xl font-extrabold tabular-nums', tone === 'primary' && 'text-primary',
         tone === 'reward' && 'text-qb-reward-foreground')} data-testid={`${testId}-value`}>{value}</span>
-      <span className="text-muted-foreground truncate text-xs">{label}</span>
+      {/* A long name ("Skill items unlocked") takes a second line in its own cell; a cell is never narrower than its
+          longest word (the grid's plain `1fr`), so "Achievements" stays whole on a narrow phone. */}
+      <span className="text-muted-foreground text-center text-xs"><Phrases>{label}</Phrases></span>
     </Link>
   )
 }
@@ -513,9 +530,8 @@ export function ProfilePage() {
     )
   }
   const data = activity.data
-  const meta = [placeText(profile.data?.city, profile.data?.countryCode),
-    joinedText(profile.data?.createdAt) && t('profile.joined', { date: joinedText(profile.data?.createdAt) }),
-    data.streak > 0 ? t('profile.streak', { count: data.streak }) : null].filter(Boolean).join(' · ')
+  const place = placeText(profile.data?.city, profile.data?.countryCode)
+  const joined = joinedText(profile.data?.createdAt)
   const litMaps = maps.data?.filter((map) => map.litNodes > 0) ?? []
   const lit = litMaps.reduce((sum, map) => sum + map.litNodes, 0)
   const achievements = held.data ?? []
@@ -537,9 +553,19 @@ export function ProfilePage() {
       </div>
       <div className="flex flex-col gap-1 pt-2.5">
         <h2 id="profile-name" className="text-2xl font-extrabold" data-testid="profile-name">{name}</h2>
-        {meta && <span className="text-muted-foreground text-sm" data-testid="profile-meta">{meta}</span>}
+        {(place || joined) && (
+          <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="profile-meta">
+            {place && <Fact icon={MapPin} testId="profile-place">{place}</Fact>}
+            {joined && <Fact icon={CalendarDays} testId="profile-joined">{t('profile.joined', { date: joined })}</Fact>}
+          </div>
+        )}
+        {data.streak > 0 && (
+          <div className="text-primary flex text-sm font-semibold">
+            <Fact icon={Flame} testId="profile-streak">{t('profile.streak', { count: data.streak })}</Fact>
+          </div>
+        )}
       </div>
-      <nav aria-label={t('profile.numbersLabel')} className="border-border mt-3.5 grid grid-cols-4 rounded-[16px] border"
+      <nav aria-label={t('profile.numbersLabel')} className="border-border mt-3.5 grid grid-cols-[repeat(4,1fr)] rounded-[16px] border"
         data-testid="profile-numbers">
         <Figure first to="/history" value={data.answered} label={t('profile.numbers.answered')} testId="profile-number-answered" />
         <Figure to={FINISHED_PATH} value={data.passed} label={t('profile.numbers.passed')} tone="primary"
