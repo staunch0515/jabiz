@@ -472,7 +472,7 @@ SCHEDULED / LIVE / PAUSED / FUNDS_SHORT ──到结束时间（Q4）、名额�
 | `qb.app.cash-rewards` / `qb.sponsor.cash-rewards` / `qb.admin.cash-rewards` | 现金奖励（Q22）：本人未结的（App 首页提示）/ 商家欠付与已付的（搜索、状态）/ 全部（争议的裁定） | `qb.me` / `qb.publication.write` / `qb.admin.publication.read` |
 | `qb.app.wallet` / `qb.app.ledger` | 余额概览（可用 = 本人 2120、累计收入、待支付、转账中 = 2130；带 `at` 时另给保留中的奖励 `held`、其中争议冻结的 `heldOpen` 与预计可转时刻 `heldUntil`，规则同 `qb.wallet.taker-transferable`，Q10b）与流水（奖励：已到账 / 处理中；Q6b 加转账），只读本人的分录（数据视图 `taker:LedgerEntry`，按 `dimension1` = 调用者）与会话（U-50 – U-52，Q6a） | `qb.me` |
 | `qb.sponsor.wallet` / `qb.sponsor.topups` | 商家钱包概览（余额、待支付、累计充值与退款、累计支出）与本人充值记录（支付页地址只在 `OPEN` 且未过期时给出）（M-04，Q6a） | `qb.sponsor.finance.read` |
-| `qb.sponsor.topup-limit` | 每笔充值的范围与新商家的累计上限、剩余额度、期限（Q10b，评审 M3；判断仍在 `QB_TOPUP_START`） | `qb.sponsor.finance.read` |
+| `qb.sponsor.topup-limit` | 每笔充值的范围与新商家的累计上限、剩余额度、期限（Q10b，评审 M3；判断仍在 `QB_TOPUP_START`）；`usdJpy` 为充值窗口估算美元用的汇率（`qb.ai.fee.usd-jpy`） | `qb.sponsor.finance.read` |
 | `qb.wallet.taker-transferable` | 转账流程在用户钱包锁内读：2120 余额与保留中的奖励（最近 `qb.transfer.hold-days` 天入账的，与有未结争议的商家在被争议付款之后入账的，按 2120 贷方行的发布维度经卡片找到商家；只计尚在余额中的部分，模型见 4.4；Q10b，评审 M3、M-b） | `qb.payout.system` |
 | `qb.admin.topups` / `qb.admin.recon-runs` / `qb.admin.recon-items` | 全部充值（不含支付页地址）；核对结果与差异（F-06，Q6a） | `qb.admin.finance.read` / `qb.reconcile` |
 | `qb.app.inbox` / `qb.app.inbox-unread`（Q7c） | 个人消息 ∪ 匹配的公告（`live`、未过期、受众 APP，范围：全体 / 本人国家的地区 / 指定本人；商家通知只在其发布排期中或上架时（暂停与预算不足时隐藏，评审 M1）、给发布地区内的答题人（不给商家本人）；不收页面的时间（评审 L1）；推广只给发送前注册、未退订的人），带已读；未读数至多 99 | `qb.me` |

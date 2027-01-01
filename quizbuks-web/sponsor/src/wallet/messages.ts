@@ -5,7 +5,7 @@ import { BRAND } from '../qb/brand'
 /**
  * The wallet's texts, part of the console's namespace `sponsor` (added here, next to the pages that use them). The
  * server names the top-up states itself (dictionary) and words its own refusals (`QB_*`). Amounts are filled in by
- * `formatKudos`; no text names another currency.
+ * `formatKudos`; no text names another currency, but `dialog.yen`: what the payer's card is debited in, and that the amounts here are yen (`yen.ts`).
  */
 const en = {
   wallet: {
@@ -67,6 +67,14 @@ const en = {
       hint: 'You pay on Stripe\'s secure page. Your wallet is credited once Stripe confirms the payment.',
       amount: 'Amount (Kudos)',
       amountHint: 'A whole number of Kudos.',
+      yen: {
+        charged: { STRIPE: 'Your card is debited in its own currency (a US dollar card in dollars); your bank converts.',
+          BANK: 'Please transfer Japanese yen.' },
+        estimate: { STRIPE: 'Your card is debited in its own currency: about US${{dollars}} on a US dollar card.',
+          BANK: 'Please transfer ¥{{yen}} in Japanese yen, about US${{dollars}}.' },
+        shown: `In ${BRAND.names.en}, amounts are always shown in Japanese yen: ¥{{yen}}\u00a0=\u00a0{{yen}}\u00a0Kudos.`,
+        rate: 'The dollars are an estimate at ¥{{rate}} to the US dollar. Your bank sets the actual rate and may add a fee.',
+      },
       range: 'Each top-up: {{min}} to {{max}}.',
       newSponsor: 'As a new Sponsor you can top up {{maxTotal}} in all until {{until}}. Remaining: {{remaining}}.',
       newSponsorFirst: 'As a new Sponsor you can top up {{maxTotal}} in all during your first weeks. Remaining: {{remaining}}.',
@@ -299,6 +307,14 @@ const zh: typeof en = {
       hint: '在 Stripe 的安全页面上支付。Stripe 确认付款后才计入钱包。',
       amount: '金额（学分）',
       amountHint: '学分的整数。',
+      yen: {
+        charged: { STRIPE: '你的卡按卡的货币扣款（美元卡扣美元），由银行换算。',
+          BANK: '请汇日元。' },
+        estimate: { STRIPE: '你的卡按卡的货币扣款：美元卡约扣 {{dollars}} 美元。',
+          BANK: '请汇 {{yen}} 日元，约 {{dollars}} 美元。' },
+        shown: `在${BRAND.names.zh}里，金额一律显示日元：{{yen}} 日元 = {{yen}} 学分。`,
+        rate: '美元数按 1 美元 = {{rate}} 日元估算。实际汇率由银行决定，银行可能另收手续费。',
+      },
       range: '每笔充值：{{min}} 至 {{max}}。',
       newSponsor: '新发起方在 {{until}} 之前累计最多可充值 {{maxTotal}}，还可充值 {{remaining}}。',
       newSponsorFirst: '新发起方在最初一段时间内累计最多可充值 {{maxTotal}}，还可充值 {{remaining}}。',
@@ -531,6 +547,14 @@ const ja: typeof en = {
       hint: 'Stripe の安全なページでお支払いください。Stripe が支払いを確認してからウォレットに反映されます。',
       amount: '金額（クドス）',
       amountHint: 'クドスの整数で入力してください。',
+      yen: {
+        charged: { STRIPE: 'カードの通貨で引き落とされます（米ドルのカードは米ドル）。換算は銀行が行います。',
+          BANK: '日本円でお振り込みください。' },
+        estimate: { STRIPE: 'カードの通貨で引き落とされます。米ドルのカードでは約 {{dollars}} 米ドルです。',
+          BANK: '{{yen}} 円（約 {{dollars}} 米ドル）を日本円でお振り込みください。' },
+        shown: `${BRAND.names.ja}では、金額はすべて日本円で表示します：{{yen}} 円 = {{yen}} クドス。`,
+        rate: '米ドルの額は 1 米ドル = {{rate}} 円で計算した目安です。実際のレートは銀行が決め、手数料がかかることがあります。',
+      },
       range: '1 回のチャージ：{{min}}～{{max}}。',
       newSponsor: '新規主催者は {{until}} まで累計 {{maxTotal}} までチャージできます。残り：{{remaining}}。',
       newSponsorFirst: '新規主催者は最初の期間中、累計 {{maxTotal}} までチャージできます。残り：{{remaining}}。',
