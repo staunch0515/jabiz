@@ -491,7 +491,7 @@ export interface PublicationView {
    * exception: the page says it is not available in the caller's region instead of showing it; it cannot be started.
    */
   regionBlocked: boolean
-  /** IP-REGION: the publication looks at the address, and the browser's is outside its regions or unknown. */
+  /** IP-REGION: the publication is limited to some regions, and the browser's address is outside them or unknown. */
   addressBlocked?: boolean
   /** Q70: "referrals welcome" as frozen on the card (its JSON, `ReferralPolicy`); null when not welcome. */
   referral: ReferralPolicy | null

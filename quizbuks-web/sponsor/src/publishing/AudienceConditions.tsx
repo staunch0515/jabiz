@@ -56,8 +56,6 @@ export interface RegionsRow {
   label: (region: string) => string
   onChange: (regions: string[]) => void
   problem?: string
-  /** IP-REGION: whether the address (IP) must be there too; absent where it means nothing (everyone, a video). */
-  byAddress?: { value: boolean; onChange: (value: boolean) => void }
 }
 
 const pill = 'h-7 rounded-full border px-2.5 text-sm'
@@ -249,17 +247,10 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
       onRemove: () => { setRegionsOn(false); regions.onChange([]) },
       notes: <>
         {regions.problem && <p className="text-destructive text-sm" data-testid="publication-regions-error">{regions.problem}</p>}
-        {regions.byAddress && (
-          <div className="flex items-start gap-2">
-            <Checkbox id={`${id}-by-address`} checked={regions.byAddress.value} disabled={disabled} className="mt-0.5"
-              aria-describedby={`${id}-by-address-hint`} data-testid="publication-regions-by-address"
-              onCheckedChange={(checked) => regions.byAddress!.onChange(checked === true)} />
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <Label htmlFor={`${id}-by-address`} className="font-bold">{t('publishing.audience.byAddress')}</Label>
-              <span id={`${id}-by-address-hint`} className="text-muted-foreground text-sm leading-relaxed">
-                {t('publishing.audience.byAddressHint')}</span>
-            </span>
-          </div>
+        {/* IP-REGION: limited to some regions, the address must be there too; no setting (region.AddressRegions). */}
+        {regions.value.length > 0 && !regions.value.includes('GLOBAL') && (
+          <p className="text-muted-foreground text-sm leading-relaxed" data-testid="publication-regions-address">
+            {t('publishing.audience.regionsAddress')}</p>
         )}
       </> }))
   }

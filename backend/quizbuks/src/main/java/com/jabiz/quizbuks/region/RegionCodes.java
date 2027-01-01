@@ -18,7 +18,7 @@ public final class RegionCodes {
     /** The publication or sponsor an exception names does not exist. */
     public static final String EXCEPTION_UNKNOWN_TARGET = "QB_REGION_EXCEPTION_UNKNOWN_TARGET";
 
-    /** IP-REGION: a start from an address outside the regions of a publication that looks at it, or unknown (422). */
+    /** IP-REGION: a start from an address outside the regions of a publication limited to some, or unknown (422). */
     public static final String ADDRESS = "QB_PUBLICATION_REGION_ADDRESS";
     /** IP-REGION: the same for the first opening of its digital prize (422). */
     public static final String PRIZE_ADDRESS = "QB_DIGITAL_PRIZE_REGION_ADDRESS";

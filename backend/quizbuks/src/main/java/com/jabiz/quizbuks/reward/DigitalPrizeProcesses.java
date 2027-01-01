@@ -161,8 +161,7 @@ public final class DigitalPrizeProcesses {
                             + "content yet", Map.of("status", String.valueOf((Object) prize.get("status")))));
                     }
                 })
-                // IP-REGION: the code is given only where the quiz may be answered, when its publication looks at the
-                // address. The first time only: a winner who has seen the code reads it again anywhere.
+                // IP-REGION: the code is given only where the quiz may be answered. The first time only: a winner who has seen the code reads it again anywhere.
                 .step("Load the publication's card", QueryEntities.<ProcessContext>of(
                     QbPublications.defaultDataset(QbPublications.CARD), ctx -> EntityQuery.builder()
                         .where(new QueryPredicate.In("publicationId", unopened(ctx)

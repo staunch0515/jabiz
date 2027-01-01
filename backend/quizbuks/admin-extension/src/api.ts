@@ -255,8 +255,6 @@ export interface Publication {
   /** Q98b: its own cover in languages it offers besides its base (reviewed with it). */
   covers: Record<string, string>
   regions: string[]
-  /** IP-REGION: the address (IP) must be in the regions too. */
-  regionsByAddress?: boolean
   /** Q25: everybody in the regions (PUBLIC) or the invitation list only (INVITED). */
   audience: string
   startAt: string | null
@@ -374,7 +372,6 @@ export async function readPublication(publicationId: string): Promise<Publicatio
       .map((language) => [language, str(row[`cover${language[0].toUpperCase()}${language[1]}`])] as const)
       .filter((entry): entry is readonly ['ja' | 'zh' | 'en', string] => entry[1] !== null)),
     regions: (str(row.regions) ?? '').split(',').map((r) => r.trim()).filter(Boolean),
-    regionsByAddress: row.regionsByAddress === true || row.regionsByAddress === 'true',
     audience: str(row.audience) ?? 'PUBLIC',
     startAt: str(row.startAt),
     endAt: str(row.endAt),

@@ -10,6 +10,7 @@ import com.jabiz.runtime.test.TestTokens;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
@@ -28,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * installing onboards both sponsors (Q2, D-Q2-6: only an approved sponsor submits), approved by a content
  * administrator.
  */
+@Import(FromJapan.class)
 abstract class PublicationItSupport extends ContentItSupport {
 
     /** The nine tables of content and publishing, only ever inserted into. */

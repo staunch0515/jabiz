@@ -14,7 +14,9 @@ import java.util.Objects;
  * from mainland China ({@link #mainland}) does not start a publication whose card has a foreign video
  * ({@link #foreign}) unless an exception of headquarters is in force for it or its sponsor ({@link #excepted}).
  * The regions a publication aims at, the audience count and its fees go by the country of the taker's profile (A3-19);
- * a publication may want the address in its regions as well ({@link AddressRegions}). The templates of the App's pages write the same conditions.
+ * a publication
+ * limited to some regions wants the address in them as well ({@link AddressRegions}). The templates of the App's pages
+ * write the same conditions.
  */
 public final class RegionRules {
 

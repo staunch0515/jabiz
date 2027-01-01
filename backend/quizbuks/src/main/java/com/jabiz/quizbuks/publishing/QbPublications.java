@@ -92,9 +92,6 @@ public final class QbPublications {
         eb.field("coverEn", f -> f.physicalColumn("cover_en").kind(FileKind.of(QbContent.IMAGE_POLICY)));
         eb.field("regions", f -> f.physicalColumn("regions").asText(Regions.MAX_LENGTH)
             .apply(Rules.pattern(PublishingCodes.REGIONS_FORMAT, Regions.TARGETS.pattern())));
-        // IP-REGION: whether the request's address must be in the regions too, not only the profile's country, to start
-        // and to open a digital prize (none: no; docs/quizbuks/plans/impl/IP-REGION.md).
-        eb.field("regionsByAddress", f -> f.physicalColumn("regions_by_address").asBool());
         // Q25: everybody in the regions, or the invitation list only (then the regions are not asked).
         eb.field("audience", f -> f.physicalColumn("audience").required(true)
             .asCode(Audience.DICTIONARY, Audience.ALL.toArray(String[]::new)));
@@ -434,9 +431,6 @@ public final class QbPublications {
             .asCode(STATUS_DICTIONARY, PublicationStatus.ALL.toArray(String[]::new)));
         eb.field("regions", f -> f.physicalColumn("regions").immutable(true).required(true)
             .asText(Regions.MAX_LENGTH));
-        // IP-REGION: the start and the opening of a digital prize also want the request's address in the regions.
-        eb.field("regionsByAddress", f -> f.physicalColumn("regions_by_address").immutable(true).required(true)
-            .asBool());
         // Q25: an invited publication is left out of the feed and the public page; only invitees start it.
         eb.field("audience", f -> f.physicalColumn("audience").immutable(true).required(true)
             .asCode(Audience.DICTIONARY, Audience.ALL.toArray(String[]::new)));

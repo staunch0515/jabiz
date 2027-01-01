@@ -14,7 +14,6 @@ import com.jabiz.quizbuks.content.QuizEditing;
 import com.jabiz.quizbuks.content.ContentLanguages;
 import com.jabiz.quizbuks.identity.CallerChecks;
 import com.jabiz.quizbuks.country.Regions;
-import com.jabiz.quizbuks.region.AddressRegions;
 import com.jabiz.runtime.EntityInstance;
 import com.jabiz.runtime.EntityNotFoundException;
 import com.jabiz.runtime.process.steps.HoldLock;
@@ -114,8 +113,6 @@ public final class PublicationProcesses {
      *                          {@code treeNodeId}, or neither): a node in effect asking for a pass, of the sponsor's
      *                          own graph or, for an operator's direct Sponsor, of the platform's graph Takers light
      * @param treeNodeId        F-S2b1: that node; none binds the publication to no node
-     * @param regionsByAddress  IP-REGION: also want the request's address in the regions ({@code region.AddressRegions});
-     *                          kept only with regions narrower than everyone, and never for an invited publication
      * @param pickByDifficulty  F-S7: drawn by difficulty, how many questions of each ({@code EASY}, {@code MEDIUM},
      *                          {@code HARD}); {@code pickCount} is then their sum, whatever was given. None (or all
      *                          0): drawn from the whole version, or not at all
@@ -141,25 +138,7 @@ public final class PublicationProcesses {
         @Size(max = PublishingLimits.SERIES_LENGTH) String series, Integer issueNo,
         @Size(max = 10) String placement,
         @Size(max = com.jabiz.quizbuks.content.ContentLimits.MAX_GROUPS_TECH + 1)
-            Map<@NotNull @Size(max = 36) String, Integer> pickByGroup, Boolean regionsByAddress) {
-
-        /** As before IP-REGION: the address is not looked at. */
-        public SaveInput(UUID publicationId, UUID versionId, String name, List<String> regions, Instant startAt,
-            Instant endAt, Integer timeLimitSec, Integer passScore, BigDecimal budgetCap, Integer maxWinners,
-            List<TierInput> tiers, Long baseRevision, String rewardMethod, String redeemDescription, String audience,
-            String digitalDelivery, String digitalDescription, Integer digitalSendDays, String digitalContent,
-            UUID cover, ReferralInput referral, List<String> languages,
-            Map<String, Map<String, String>> translations, List<String> confirmed, Integer pickCount,
-            String benefitPurchaseId, BigDecimal entryFee, Map<String, UUID> covers, PublicationAssets assets,
-            String treeId, String treeNodeId, Map<String, Integer> pickByDifficulty, Long exposureRequested,
-            String prizeName, String series, Integer issueNo, String placement,
-            Map<String, Integer> pickByGroup) {
-            this(publicationId, versionId, name, regions, startAt, endAt, timeLimitSec, passScore, budgetCap,
-                maxWinners, tiers, baseRevision, rewardMethod, redeemDescription, audience, digitalDelivery,
-                digitalDescription, digitalSendDays, digitalContent, cover, referral, languages, translations,
-                confirmed, pickCount, benefitPurchaseId, entryFee, covers, assets, treeId, treeNodeId,
-                pickByDifficulty, exposureRequested, prizeName, series, issueNo, placement, pickByGroup, null);
-        }
+            Map<@NotNull @Size(max = 36) String, Integer> pickByGroup) {
 
         /** As before QB5: no draw by group. */
         public SaveInput(UUID publicationId, UUID versionId, String name, List<String> regions, Instant startAt,
@@ -615,7 +594,6 @@ public final class PublicationProcesses {
         values.put("cover", input.cover());
         PublicationCovers.FIELDS.forEach((language, field) -> values.put(field, covers.get(language)));
         values.put("regions", regions);
-        values.put("regionsByAddress", AddressRegions.applies(input.regionsByAddress(), audience, regions));
         values.put("audience", audience);
         values.put("placement", placement);
         values.put("rewardMethod", method);
@@ -1093,7 +1071,7 @@ public final class PublicationProcesses {
         boolean defaultName = input.name() == null || input.name().isBlank();
         values.put("name", defaultName ? copyName(messages, ctx, source.get("name")) : input.name());
         // Q64: the cover too, the copier's own file as the source's was (both are the caller's publications).
-        for (String field : List.of("cover", "coverJa", "coverZh", "coverEn", "regions", "regionsByAddress", "startAt", "endAt",
+        for (String field : List.of("cover", "coverJa", "coverZh", "coverEn", "regions", "startAt", "endAt",
             "timeLimitSec", "passScore", "budgetCap",
             "maxWinners", "redeemDescription", "digitalDelivery", "digitalDescription", "digitalSendDays",
             // Q123e: the prize's name, as the source has it (the owner 2026-12-16: a copy asked for it again).

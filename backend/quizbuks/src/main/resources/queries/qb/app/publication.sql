@@ -628,9 +628,9 @@ SELECT
                      AND rx.{{QbRegionException.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text))
                     OR (rx.{{QbRegionException.kind}} = 'SPONSOR'
                         AND rx.{{QbRegionException.sponsorId}} = c.{{QbPublicationCard.publisherId}})))) AS regionBlocked,
-    -- IP-REGION: a publication that looks at the address, from a country outside its regions or unknown
+    -- IP-REGION: a publication limited to some regions, from an address in a country outside its regions or unknown
     -- (region.AddressRegions is the one definition; the start checks the address itself).
-    (c.{{QbPublicationCard.regionsByAddress}} AND CAST(:addressCountry AS text) IS NOT NULL
+    (NOT ('GLOBAL' = ANY (string_to_array(c.{{QbPublicationCard.regions}}, ','))) AND CAST(:addressCountry AS text) IS NOT NULL
          AND NOT EXISTS (SELECT 1 FROM {{QbCountry}} ac
                          WHERE ac.{{QbCountry.code}} = CAST(:addressCountry AS text)
                            AND string_to_array(ac.{{QbCountry.regions}}, ',')

@@ -43,7 +43,6 @@ const FORM: PublicationForm = {
   digitalContent: '',
   audience: 'PUBLIC',
   placement: 'FEED',
-  regionsByAddress: false,
   redeemDescription: '',
   prizeName: '',
   referralEnabled: false,

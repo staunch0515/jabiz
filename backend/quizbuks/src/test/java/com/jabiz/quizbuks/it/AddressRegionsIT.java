@@ -24,7 +24,7 @@ import static com.jabiz.quizbuks.it.ForeignVideoIT.UNKNOWN;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * IP-REGION (docs/quizbuks/plans/impl/IP-REGION.md): a publication that looks at the address is started, and its
+ * IP-REGION (docs/quizbuks/plans/impl/IP-REGION.md): a publication limited to some regions is started, and its
  * digital prize opened the first time, only from an address in its regions, whatever the profile says; an unknown
  * address is refused. The addresses are {@link ForeignVideoIT}'s; the publication is for Japan.
  */
@@ -46,8 +46,8 @@ class AddressRegionsIT extends PlayItSupport {
         assertNothingUpdated();
     }
 
-    /** A live quiz for {@code regions} that gives a code, looking at the address when {@code byAddress}. */
-    private String giftQuiz(String name, List<String> regions, boolean byAddress) {
+    /** A live quiz for {@code regions} that gives a code. */
+    private String giftQuiz(String name, List<String> regions) {
         String sponsor = newSponsor(unique("s-ip"));
         String token = sponsorToken(sponsor);
         run(RewardMethodProcesses.SET, TestTokens.bearer(tokens, "ip-admin", QbPermissions.ADMIN_REWARD_METHODS),
@@ -55,7 +55,6 @@ class AddressRegionsIT extends PlayItSupport {
         Map<String, Object> save = complete(version(token, name + " quiz"), name, clock.instant(),
             clock.instant().plus(Duration.ofDays(7)));
         save.put("regions", regions);
-        save.put("regionsByAddress", byAddress);
         save.put("rewardMethod", RewardMethod.DIGITAL_PRIZE);
         save.put("digitalDelivery", DigitalDelivery.SHARED);
         save.put("prizeName", "Gift card");
@@ -79,10 +78,8 @@ class AddressRegionsIT extends PlayItSupport {
     @Test
     void aStartFromOutsideTheRegionsOrFromAnUnknownAddressIsRefusedWhateverTheProfileSays() {
         autoApprove(true);
-        String strict = giftQuiz("Strict", List.of("JP"), true);
-        String ordinary = giftQuiz("Ordinary", List.of("JP"), false);
-        assertThat(card(strict)).containsEntry("regions_by_address", true);
-        assertThat(card(ordinary)).containsEntry("regions_by_address", false);
+        String strict = giftQuiz("Strict", List.of("JP"));
+        String everyone = giftQuiz("Everyone", List.of("GLOBAL"));
         // The profile says Japan.
         String token = taker(newTaker(unique("t-ip"), "JP"));
         for (String elsewhere : new String[] {HONG_KONG, UNKNOWN}) {
@@ -90,9 +87,8 @@ class AddressRegionsIT extends PlayItSupport {
             assertThat(codes(refused("QB_ATTEMPT_START", token, body("publicationId", strict), 422)))
                 .containsExactly(RegionCodes.ADDRESS);
         }
-        // One that does not look at the address goes by the profile, as ever.
-        ForeignVideoIT.address = HONG_KONG;
-        assertThat(start(token, ordinary)).containsEntry("resumed", false);
+        // One for everyone is started from anywhere, an unknown address included.
+        assertThat(start(token, everyone)).containsEntry("resumed", false);
         ForeignVideoIT.address = JAPAN;
         assertThat(start(token, strict)).containsEntry("resumed", false);
         // The address is asked besides the profile, not instead of it.
@@ -104,20 +100,20 @@ class AddressRegionsIT extends PlayItSupport {
     @Test
     void thePageSaysSoBeforeTheStart() {
         autoApprove(true);
-        String strict = giftQuiz("Strict page", List.of("JP"), true);
-        String ordinary = giftQuiz("Ordinary page", List.of("JP"), false);
+        String strict = giftQuiz("Strict page", List.of("JP"));
+        String everyone = giftQuiz("Everyone page", List.of("GLOBAL", "JP"));
         String token = taker(newTaker(unique("t-ip-page"), "JP"));
         assertThat(page(token, strict, "JP")).containsEntry("addressBlocked", false).containsEntry("canStart", true);
         assertThat(page(token, strict, "HK")).containsEntry("addressBlocked", true).containsEntry("canStart", false);
         assertThat(page(token, strict, "ZZ")).containsEntry("addressBlocked", true).containsEntry("canStart", false);
         assertThat(page(token, strict, null)).containsEntry("addressBlocked", false);
-        assertThat(page(token, ordinary, "HK")).containsEntry("addressBlocked", false).containsEntry("canStart", true);
+        assertThat(page(token, everyone, "ZZ")).containsEntry("addressBlocked", false).containsEntry("canStart", true);
     }
 
     @Test
     void theCodeIsFirstOpenedInTheRegionsOnly() {
         autoApprove(true);
-        String strict = giftQuiz("Strict prize", List.of("JP"), true);
+        String strict = giftQuiz("Strict prize", List.of("JP"));
         String token = taker(newTaker(unique("t-ip-prize"), "JP"));
         String attemptId = (String) start(token, strict).get("attemptId");
         clock.advance(Duration.ofSeconds(1));
@@ -135,21 +131,5 @@ class AddressRegionsIT extends PlayItSupport {
         // Seen once, it is read again anywhere.
         ForeignVideoIT.address = HONG_KONG;
         assertThat(run(DigitalPrizeProcesses.OPEN, token, prize)).containsEntry("prizeContent", CODE);
-    }
-
-    @Test
-    void theSettingIsKeptOnlyWithRegionsThatLeaveSomebodyOutAndIsCopied() {
-        autoApprove(true);
-        String everyone = giftQuiz("Everyone", List.of("GLOBAL"), true);
-        assertThat(card(everyone)).containsEntry("regions_by_address", false);
-        ForeignVideoIT.address = UNKNOWN;
-        assertThat(start(taker(newTaker(unique("t-ip-all"), "JP")), everyone)).containsEntry("resumed", false);
-        ForeignVideoIT.address = JAPAN;
-        String strict = giftQuiz("Strict copied", List.of("JP"), true);
-        String sponsor = String.valueOf(card(strict).get("publisher_id"));
-        Object copy = run("QB_PUBLICATION_COPY", sponsorToken(sponsor), body("publicationId", strict))
-            .get("publicationId");
-        assertThat(latest("qb_publication_version", "publication_id", "publication_id = '" + copy + "'").getFirst())
-            .containsEntry("regions_by_address", true);
     }
 }

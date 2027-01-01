@@ -758,8 +758,6 @@ final class PublicationEditing {
             // it out) and no start checks (the invitation does instead).
             card.put("regions", Regions.GLOBAL);
         }
-        // IP-REGION: none (a row from before) is no.
-        card.put("regionsByAddress", Boolean.TRUE.equals(publication.get("regionsByAddress")));
         card.put("rewardMethod", methodOf(publication.attributes()));
         card.put("audience", Audience.of(publication.get("audience")));
         card.put("placement", Placement.of(publication.get("placement")));
@@ -946,8 +944,7 @@ final class PublicationEditing {
             money(values.get("entryFee")),
             com.jabiz.quizbuks.content.QuestionDifficulty.parseQuotas(values.get("pickByDifficulty")),
             (String) values.get("prizeName"), Placement.of(values.get("placement")),
-            com.jabiz.quizbuks.content.QuestionGroups.parseQuotas(values.get("pickByGroup")),
-            Boolean.TRUE.equals(values.get("regionsByAddress")));
+            com.jabiz.quizbuks.content.QuestionGroups.parseQuotas(values.get("pickByGroup")));
     }
 
     /**

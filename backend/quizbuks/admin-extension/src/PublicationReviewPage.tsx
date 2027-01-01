@@ -174,8 +174,7 @@ function Settings({ publication, tiers, quiz, finance, shuffled }: {
     ...(invited ? [] : [{
       key: 'regions',
       label: t('publication.regions'),
-      value: publication.regions.length > 0 ? [publication.regions.map(region).join(', '),
-        ...(publication.regionsByAddress ? [t('publication.regionsByAddress')] : [])].join(' · ') : notSet,
+      value: publication.regions.length > 0 ? publication.regions.map(region).join(', ') : notSet,
     }]),
     {
       key: 'period',
