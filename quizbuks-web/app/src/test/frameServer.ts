@@ -29,6 +29,8 @@ export interface FrameServer {
   sponsorLive?: number
   /** Publications of the Sponsor short of funds (board ⑦e / ⑭b, v291). */
   sponsorFundsShort?: number
+  /** The profile's country and city; Japan and none unless given. */
+  place?: { countryCode: string; city: string }
   /** Q122a: when the profile was made. */
   createdAt?: string
   /** Q122a: the taker is a staff member of a Sponsor. */
@@ -72,7 +74,7 @@ export function frameServer(options: FrameServer = {}) {
           permissions: ['qb.me', 'qb.account.read'], emailVerified: true, idleTimeoutSeconds: 0 })
       case '/api/datasets/urn:jabiz:dataset:me:QbProfile/query':
         return json(200, { items: [{ id: 'p1', version: 1, attributes: { displayName: 'Kai', countryCode: 'JP',
-          city: null, preferredCurrency: 'JPY', revision: 1, createdAt: options.createdAt ?? null } }], offset: 0, limit: 1 })
+          city: null, ...options.place, preferredCurrency: 'JPY', revision: 1, createdAt: options.createdAt ?? null } }], offset: 0, limit: 1 })
       case '/api/queries/qb.app.inbox-unread':
         return json(200, { items: [{ messages: 0, broadcasts: 0 }], offset: 0, limit: 1 })
       case '/api/queries/qb.me.consents':

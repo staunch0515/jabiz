@@ -1,5 +1,5 @@
-import { i18n, useAuth } from '@jabiz/client'
-import { cn, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from '@jabiz/ui'
+import { i18n, listIdentities, useAuth } from '@jabiz/client'
+import { cn, oidcProviderName, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, Skeleton } from '@jabiz/ui'
 import { useQuery } from '@tanstack/react-query'
 import { createContext, useContext, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,8 +22,9 @@ import './messages'
 
 /*
  * The drawer of the taker app (Q113 §9.1 "侧边抽屉", §9.2; board ⑭ Drawer, Q122a): from the left, 300 px, opened by
- * the avatar of a head. At the top the initial (48 px, to the profile), the name (18 px, 800), when the taker joined,
- * and a line of three numbers (Kudos, prizes to collect, achievements; a new taker's are 0, ⑦c); the rows of
+ * the avatar of a head. At the top the initial (48 px, to the profile), the name (18 px, 800), the account's address
+ * (the requester, 2027-01-02: someone with several accounts sees which one this is), when the taker joined, and a line
+ * of three numbers (Kudos, prizes to collect, achievements; a new taker's are 0, ⑦c); the rows of
  * `DRAWER_ROWS` (54 px, the icon 22 and the text 19 px bold, 18 apart); under a divider the short rows of
  * `DRAWER_MORE` (15 px bold; a Sponsor's account says how many of their publications are live) and, at the foot,
  * signing out. A row followed closes it.
@@ -64,6 +65,9 @@ export function joinedMonth(createdAt: string | null | undefined, language: stri
   if (Number.isNaN(at.getTime())) return null
   return new Intl.DateTimeFormat(language, { year: 'numeric', month: 'long' }).format(at)
 }
+
+/** Apple's "Hide My Email": an address made up by Apple, which tells its owner nothing. */
+const HIDDEN_ADDRESS = /@privaterelay\.appleid\.com$/i
 
 function DrawerRow({ row, prizes }: { row: MeRow; prizes?: number }) {
   const { t } = useTranslation(APP)
@@ -123,6 +127,10 @@ export function useDrawerFacts(enabled: boolean) {
     enabled })
   const prizes = useOpenPrizes(enabled)
   const kudos = useKudosAtHand(enabled)
+  // An address that does not say whose account this is (none, or Apple's made-up one): how the account signs in does.
+  const identities = useQuery({ queryKey: ['qb', 'identities'], queryFn: listIdentities, retry: false,
+    enabled: enabled && (!email || HIDDEN_ADDRESS.test(email)) })
+  const providers = (identities.data ?? []).map((each) => oidcProviderName(each) ?? each.provider).filter(Boolean)
   const shown = (only?: 'sponsor' | 'notSponsor' | 'staff') => {
     if (!only) return true
     if (only === 'sponsor') return !!sponsor
@@ -132,6 +140,9 @@ export function useDrawerFacts(enabled: boolean) {
   }
   return {
     name: profile.data?.displayName || email || '',
+    /** The signed-in account's own address, from its session: never another's, and on no public page. */
+    email,
+    signsInWith: providers.length > 0 ? new Intl.ListFormat(i18n.language).format(providers as string[]) : null,
     joined: joinedMonth(profile.data?.createdAt, i18n.language),
     kudos,
     prizes,
@@ -147,8 +158,8 @@ export function useDrawerFacts(enabled: boolean) {
 export type DrawerFacts = ReturnType<typeof useDrawerFacts>
 
 /**
- * ⑭'s header: the initial (48 px, to the profile), the name (18 px, 800), when the taker joined (14 px grey) and the
- * line of three numbers (14 px, 14 apart; a new taker's are 0, ⑦c). `testPrefix` names it in the drawer or the rail.
+ * ⑭'s header: the initial (48 px, to the profile), the name (18 px, 800), the account's address (whole, on a second
+ * line if need be), when the taker joined (14 px grey) and the line of three numbers (14 px, 14 apart; a new taker's are 0, ⑦c). `testPrefix` names it in the drawer or the rail.
  */
 export function DrawerHead({ facts, testPrefix }: { facts: DrawerFacts; testPrefix: 'drawer' | 'side-rail' }) {
   const { t } = useTranslation(APP)
@@ -162,6 +173,14 @@ export function DrawerHead({ facts, testPrefix }: { facts: DrawerFacts; testPref
       <div className="flex min-w-0 flex-col">
         {/* Each line keeps its height while the profile is read (2026-12-20: the rows under them moved). */}
         <p className="min-h-6 truncate text-(length:--x-drawer-name) leading-6 font-extrabold" data-testid={`${testPrefix}-name`}>{facts.name}</p>
+        {facts.email && facts.email !== facts.name && (
+          <p className="text-muted-foreground text-sm leading-5 wrap-anywhere" data-testid={`${testPrefix}-email`}>{facts.email}</p>
+        )}
+        {facts.signsInWith && (
+          <p className="text-muted-foreground text-sm leading-5" data-testid={`${testPrefix}-signs-in-with`}>
+            {t('frame.drawer.signsInWith', { names: facts.signsInWith })}
+          </p>
+        )}
         <p className="text-muted-foreground min-h-5 truncate text-sm leading-5" data-testid={`${testPrefix}-joined`}>
           {facts.joined && t('frame.drawer.joined', { date: facts.joined })}
         </p>

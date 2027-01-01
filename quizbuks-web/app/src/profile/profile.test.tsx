@@ -90,11 +90,13 @@ function server(options: {
   history?: Record<string, unknown>[]
   settings?: Record<string, unknown>
   never?: boolean
+  place?: { countryCode: string; city: string }
 } = {}) {
   return frameServer({
     wallet: WALLET,
     history: options.history ?? HISTORY,
     createdAt: '2026-06-15T00:00:00Z',
+    place: options.place,
     extra: (path) => {
       const page = (items: unknown[]) => json(200, { items, offset: 0, limit: 50, total: items.length })
       if (options.never && path === '/api/queries/qb.app.activity') return new Promise<Response>(() => {}) as never
@@ -148,6 +150,15 @@ describe('the heat map (⑮)', () => {
 })
 
 describe('the profile (⑮)', () => {
+  it('names the city in the interface\'s language, whichever it was picked in', async () => {
+    await i18n.changeLanguage('en')
+    server({ place: { countryCode: 'US', city: '纽约' } })
+    const page = await open()
+    expect(within(page).getByTestId('profile-meta')).toHaveTextContent('New York · Joined June 2026')
+    // The address is the drawer's and the settings', never the profile's.
+    expect(page).not.toHaveTextContent('kai@example.com')
+  })
+
   it('starts with the banner, the picture, share and edit; the name and the line under it', async () => {
     server()
     const page = await open()
