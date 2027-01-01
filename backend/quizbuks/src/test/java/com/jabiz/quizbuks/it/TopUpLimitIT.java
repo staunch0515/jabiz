@@ -1,5 +1,6 @@
 package com.jabiz.quizbuks.it;
 
+import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.wallet.WalletCodes;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -79,6 +80,23 @@ class TopUpLimitIT extends TopUpItSupport {
         clockAt(until);
         assertThat(limit(sponsor)).containsEntry("limited", false).containsEntry("remaining", null);
         startTopUp(sponsor, 1_000_000);
+    }
+
+    /** Sets a controlled parameter (four eyes). */
+    private void param(String key, String value) {
+        Map<String, Object> change = run("CONTROL_CHANGE_PROPOSE", proposer(), body("targetEntity", "SysParam",
+            "values", Map.of("paramKey", key, "value", value), "reason", "Test"));
+        run("CONTROL_CHANGE_PUBLISH", financeAdmin(), body("changeId", change.get("changeId")));
+    }
+
+    /** The top-up dialog's estimate in dollars: the platform's rate; none when it is out of its range. */
+    @Test
+    void thePageGetsThePlatformsYenOfADollar() {
+        String sponsor = newSponsor("s-limit-usd");
+        param(QbParams.AI_FEE_USD_JPY, "157.25");
+        assertThat(money(limit(sponsor).get("usdJpy"))).isEqualByComparingTo("157.25");
+        param(QbParams.AI_FEE_USD_JPY, "5");
+        assertThat(limit(sponsor)).containsEntry("usdJpy", null);
     }
 
     /** Review L4: an opening top-up counts until its checkout job has finished or failed, not for an hour only. */
