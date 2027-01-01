@@ -204,7 +204,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
                   {t('publishing.audience.pick')}</span>}
             </button>
           </PopoverTrigger>
-          <PopoverContent align="start" className="flex w-auto max-w-[calc(100vw-2rem)] flex-col gap-3 p-3"
+          <PopoverContent align="start" collisionPadding={16} className="flex max-h-(--radix-popover-content-available-height) w-auto max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto p-3"
             data-testid={key === 'regions' ? 'publication-regions' : `audience-${key}-editor`}>
             {editor}
           </PopoverContent>

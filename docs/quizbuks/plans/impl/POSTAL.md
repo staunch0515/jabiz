@@ -14,7 +14,7 @@
 | 画板 | 组件 | testid | 与画板的不同 |
 |---|---|---|---|
 | 学者 | `pages/location/LocationFields.tsx` | `profile-postal` | 无 |
-| 发起方 1 | `publishing/postal/PostalPicker.tsx`、`PostalMap.tsx` | `audience-postal-own`、`audience-postal-codes`、`audience-postal-map` | 与其他条件一样在点开的浮层里选，画板画成直接展开在这一行下面 |
+| 发起方 1 | `publishing/postal/PostalPicker.tsx`、`PostalMap.tsx` | `audience-postal-own`、`audience-postal-codes`、`audience-postal-map` | 与其他条件一样在点开的浮层里选，画板画成直接展开在这一行下面；手机上浮层不超出屏幕，往下滚到地图 |
 | 发起方 2 | `publishing/AudienceConditions.tsx` | `audience-postal`、`audience-postal-price` | 无 |
 
 ## 上线后由人做的
