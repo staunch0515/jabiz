@@ -7,6 +7,7 @@ import App from '../App'
 import '../messages'
 import { forgetReports } from '../exposure/reporter'
 import { forgetAutoNext } from '../shorts/ShortsViewer'
+import { fixDay } from '../test/fixedDay'
 import { forgetPlayback } from '../video/playback'
 import { forgetViews } from './reporter'
 
@@ -14,6 +15,9 @@ import { forgetViews } from './reporter'
  * Q127 (docs/quizbuks/plans/impl/Q127.md; taker canvas v304, boards ①v ①v2 ①b2 ⑤v ⑤v2): a video publication on
  * the home and in the video mode, its watching reported, and what follows, against a server as the app sees it.
  */
+
+// The day after the video's.
+fixDay(Date.parse('2026-12-21T03:00:00Z'))
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })

@@ -9,7 +9,10 @@ import { emptyTexts, keyPaths, LANGUAGES } from '../qb/messageKeys'
 import { ledgerFiltersOf, ledgerParams, monthsUpTo, periodOf, previousMonth, searchOf } from './api'
 import { formatSigned } from './format'
 import { MONEY_MESSAGES } from './messages'
+import { fixDay } from '../test/fixedDay'
 import { eventually, tipText } from '../test/infoTips'
+
+fixDay()
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })

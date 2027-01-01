@@ -7,8 +7,11 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import App from '../App'
 import '../messages'
 import { certificateLanguage } from '../qb/certificates'
+import { fixDay } from '../test/fixedDay'
 import { stateOf, type VerifiedCertificate } from './api'
 import { takerHandleOf, verifyKeyOf } from './PublicCertificates'
+
+fixDay()
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })

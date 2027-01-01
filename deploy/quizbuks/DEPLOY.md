@@ -95,6 +95,7 @@ bash deploy/quizbuks/infra/install.sh      # 可以重复运行：只更新文�
 `install.sh` 与 `setup-backup.sh` 之后，在本机运行 `deploy/quizbuks/infra/setup-app.sh`（写法见脚本开头）：它在正式服务器上建数据库与维护连接、写好 `/opt/apps/quizbuks/.env`、
 放好首发配置与 IP 地址库，并做部署前的两项检查；下面第 1–3 节的各步都由它做，不用手工编辑。Anthropic 的密钥、第三方登录与七个管理员邮箱取自测试服务器，邮件设置取自备份的设置；
 Stripe 是占位（付款不开）。首发之前可以重复运行，已有的密钥与密码不变；首发之后它拒绝运行；那时只有 7 个管理账号、想从空库重新首发时，用 `setup-app.sh redo`（先确认网址到达本机、没有别的用户，再清空、重新准备、以已部署的版本启动）。`setup-app.sh keys` 给出要存进密码管理器的平台密钥。
+Apple 登录以 `setup-app.sh apple <Key ID>` 打开（标准输入接 `.p8` 文件；先向 Apple 核对密钥与 Services ID，再把 `social` 换成 `apple` 并重启，启动不成即换回）。`setup-app.sh facebook off` 藏起 Facebook 登录按钮（Meta 尚未允许发布应用时），`facebook on` 重新显示。
 你自己备好的正式设置以 `setup-app.sh compare`（只比较、只列名称）与 `import [payments] [relaunch]` 换上：以你的值为准，数据库、可信代理等这台服务器自己的保留；
 收款（Stripe）只在写 `payments` 时换（正式密钥时一并打开正式模式，并在 Stripe 登记两个通知地址）；只换几组时写 `only:google,line`；平台密钥不同时须 `relaunch`（从空库重新首发）。换上之后 `setup` 与 `redo` 不再从测试站取值。
 

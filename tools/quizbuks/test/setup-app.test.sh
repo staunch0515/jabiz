@@ -169,4 +169,66 @@ out=$(relaunch) || fail "import relaunch: $out"
 [[ -e $work/dropped && $(value JABIZ_MFA_KEY) != "$mfa" ]] || fail "not relaunched"
 [[ $(value STRIPE_API_KEY) == sk_live_* && $(value QB_STRIPE_LIVEMODE) == true ]] || fail "live payments"
 [[ $("${as_root[@]}" grep -c '^JABIZ_ERASURE_DATASOURCE_' "$env") == 3 ]] || fail "maintenance login after import"
+# Sign in with Apple: nothing changes unless Apple knows the client; then its key is in the settings, never on the screen.
+cat >"$work/apple.py" <<'EOP'
+import base64, http.server, json, re, subprocess, sys, urllib.parse
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        form = {k: v[0] for k, v in urllib.parse.parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode()).items()}
+        text, _, sig = form["client_secret"].rpartition(".")
+        raw = lambda part: base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))
+        claims, sig = json.loads(raw(text.split(".")[1])), raw(sig)
+        ints = b""
+        for n in (sig[:32], sig[32:]):
+            n = n.lstrip(b"\0"); n = b"\0" + n if n[0] > 127 else n
+            ints += bytes([2, len(n)]) + n
+        open(sys.argv[2] + ".sig", "wb").write(bytes([48, len(ints)]) + ints)
+        good = len(sig) == 64 and claims["sub"] == form["client_id"] == "com.quizbuks.web" and subprocess.run(["openssl", "dgst",
+            "-sha256", "-verify", sys.argv[2], "-signature", sys.argv[2] + ".sig"], input=text.encode(), capture_output=True).returncode == 0
+        # As Apple does: a code that is none of its own is refused before the client is looked at.
+        good = good or not re.fullmatch(r"c[0-9a-f]{32}\.0\.\w+\.[\w-]{22}", form["code"])
+        self.send_response(400); self.end_headers()
+        self.wfile.write(json.dumps({"error": "invalid_grant" if good else "invalid_client"}).encode())
+    def log_message(self, *a): pass
+server = http.server.HTTPServer(("127.0.0.1", 0), H)
+open(sys.argv[1], "w").write(str(server.server_port)); server.serve_forever()
+EOP
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$work/key.p8" 2>/dev/null
+openssl pkey -in "$work/key.p8" -pubout -out "$work/key.pub"
+python3 "$work/apple.py" "$work/apple.port" "$work/key.pub" & apple=$!
+trap 'kill $stripe $apple; "${as_root[@]}" rm -rf "$work"' EXIT
+for _ in $(seq 50); do [[ -s $work/apple.port ]] && break; sleep 0.1; done
+signin() { "${as_root[@]}" env PATH="$work/bin:$PATH" APP_DIR="$work/app" INFRA_DIR="$work/infra" REDO_PAUSE=0 \
+  APPLE_API_FOR_TESTS="http://127.0.0.1:$(cat "$work/apple.port")" bash "$script" apple "${@:2}" <"$1" 2>&1; }
+# Facebook hidden: the active profile's own list without it, and shown again.
+python3 - "$root" <<'EOP' || fail "sign-in-without-facebook.json is not the profiles' list without Facebook"
+import json, sys, yaml
+lists = json.load(open(sys.argv[1] + "/deploy/quizbuks/infra/sign-in-without-facebook.json"))
+for profile, providers in lists.items():
+    all_ = yaml.safe_load(open(f"{sys.argv[1]}/backend/quizbuks/src/main/resources/application-{profile}.yml"))["jabiz"]["security"]["oidc"]["providers"]
+    assert providers == [p for p in all_ if p["id"] != "facebook"] and len(providers) == len(all_) - 1
+EOP
+offered() { value SPRING_APPLICATION_JSON | sed "s/^'//; s/'\$//" | python3 -c 'import json, sys
+print(*(p["id"] for p in json.load(sys.stdin)["jabiz"]["security"]["oidc"]["providers"]))'; }
+before=$("${as_root[@]}" sed 1d "$env")
+out=$(run facebook A=b 2>&1) && fail "neither off nor on"
+hide() { "${as_root[@]}" env PATH="$work/bin:$PATH" APP_DIR="$work/app" INFRA_DIR="$work/infra" REDO_PAUSE=0 bash "$script" facebook "$1" 2>&1; }
+out=$(hide off) || fail "facebook off: $out"
+[[ $(offered) == "google line" && $(value SPRING_PROFILES_ACTIVE) == social ]] || fail "facebook off"
+value SPRING_APPLICATION_JSON | LC_ALL=C grep -q '[^ -~]' && fail "characters that depend on the container's locale"
+[[ $("${as_root[@]}" stat -c '%a %U' "$env") == "600 deploy" ]] || fail "facebook off: mode"
+out=$(hide on) || fail "facebook on: $out"
+[[ "$("${as_root[@]}" sed 1d "$env")" == "$before" ]] || fail "facebook on: not as before"
+hide off >/dev/null || fail "facebook off again"
+before=$("${as_root[@]}" cat "$env")
+if signin "$work/key.p8" ABCDE12345 com.other >/dev/null; then fail "a client Apple does not know"; fi
+if signin "$work/own.env" ABCDE12345 >/dev/null; then fail "not a key"; fi
+[[ "$("${as_root[@]}" cat "$env")" == "$before" ]] || fail "changed without Apple's yes"
+out=$(signin "$work/key.p8" ABCDE12345) || fail "apple: $out"
+body=$(sed '/-----/d' "$work/key.p8" | tr -d '\n')
+[[ $(value JABIZ_OIDC_APPLE_PRIVATE_KEY) == "$body" && "$out" != *"${body:0:40}"* ]] || fail "apple: key"
+[[ $(value SPRING_PROFILES_ACTIVE) == apple && $(value JABIZ_OIDC_APPLE_KEY_ID) == ABCDE12345 ]] || fail "apple: settings"
+[[ $(value QB_OIDC_APPLE_FORM_POST) == https://quizbuks.com/api/auth/oidc/apple/form-post ]] || fail "apple: return URL"
+[[ $(offered) == "google apple line" ]] || fail "apple: Facebook is back"
+[[ $("${as_root[@]}" stat -c '%a %U' "$env") == "600 deploy" && $(value STRIPE_API_KEY) == sk_live_* ]] || fail "apple: the rest"
 echo "setup-app: OK"
