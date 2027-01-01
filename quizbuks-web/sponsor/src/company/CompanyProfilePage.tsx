@@ -6,7 +6,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SPONSOR } from '../messages'
 import { useMySponsor, readYourOperator, YOUR_OPERATOR_QUERY } from '../profile/api'
-import { TransferTools, useTransferTools } from '../profile/TransferTools'
+import { PackLine } from '../profile/PackLine'
+import { TransferTools } from '../profile/TransferTools'
 import { Link } from '../qb/router'
 import { readVerification, VERIFICATION_PATH, VERIFICATION_QUERY } from '../verification/api'
 import { FeaturesSection } from './FeaturesSection'
@@ -292,34 +293,5 @@ function SetupCard() {
         }))} />
       )}
     </InfoCard>
-  )
-}
-
-function PackLine() {
-  const { t } = useTranslation(SPONSOR)
-  const tools = useTransferTools()
-  return (
-    <section aria-labelledby="company-pack-title" data-testid="company-pack"
-      className="bg-card flex flex-col gap-3 rounded-xl border px-5 py-5 md:flex-row md:items-center md:justify-between">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 id="company-pack-title" className="flex items-center text-lg font-bold">{t('company.profile.pack.title')}
-          <InfoTip label={t('company.profile.pack.title')} testId="company-pack-what">{t('company.profile.pack.what')}</InfoTip>
-        </h2>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" className="rounded-full" data-testid="profile-export"
-          disabled={tools?.profileExporting} onClick={() => tools?.profile.current?.exportNow()}>
-          {t('company.profile.pack.export')}
-        </Button>
-        <Button variant="outline" size="sm" className="rounded-full" data-testid="profile-import"
-          onClick={() => tools?.profile.current?.pickFile()}>
-          {t('company.profile.pack.import')}
-        </Button>
-        <Button variant="outline" size="sm" className="rounded-full" data-testid="profile-prompt"
-          onClick={() => tools?.profile.current?.openPrompt()}>
-          {t('company.profile.pack.prompt')}
-        </Button>
-      </div>
-    </section>
   )
 }

@@ -231,9 +231,10 @@ describe('the prompt for another AI tool', () => {
     await userEvent.click(within(dialog).getByTestId('profile-prompt-other-ja'))
     expect(copy).toBeEnabled()
     const text = (within(dialog).getByTestId('profile-prompt-text') as HTMLTextAreaElement).value
-    expect(text).toContain('- 官网地址：https://aini.example/\n')
-    expect(text).toContain('：Sara\n')
-    expect(text).toContain('- 其他语言：ja')
+    // In the interface's language (the tests' is English).
+    expect(text).toContain('- Website: https://aini.example/\n')
+    expect(text).toContain('): Sara\n')
+    expect(text).toContain('- Other languages: ja')
     await expectAccessible()
     await userEvent.click(copy)
     expect(writeText).toHaveBeenCalledWith(text)
@@ -252,7 +253,7 @@ describe('the prompt for another AI tool', () => {
     await userEvent.click(within(problems).getByTestId('profile-problems-copy-fix'))
     const fix = String(writeText.mock.calls.at(-1)?.[0])
     expect(fix).toContain('not a profile package')
-    expect(fix).toContain('文件：')
+    expect(fix).toContain('\n\nFile:\n')
     await expectAccessible()
   })
 })

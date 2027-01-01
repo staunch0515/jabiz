@@ -96,7 +96,7 @@ export function ProfileTransfer({ controls, onExporting }: {
 
   // F-C5: the problems as they are, for the AI tool that wrote the file (alone, or in the fixing prompt).
   const copyProblems = async (problems: string[], withPrompt: boolean) => {
-    const done = await copyText(withPrompt ? fixPrompt(problems) : problems.join('\n'))
+    const done = await copyText(withPrompt ? fixPrompt(contentLanguageOf(i18n.language), problems) : problems.join('\n'))
     if (done) notify.success(t('profile.transfer.problemsCopied'))
     else notify.error(t('profile.transfer.prompt.copyFailed'))
   }

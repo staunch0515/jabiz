@@ -33,9 +33,9 @@ export function AiPromptDialog({ open, onClose }: { open: boolean; onClose: () =
   const [withProducts, setWithProducts] = useState(true)
   const website = typed.website ?? page.data?.website ?? ''
   const contactName = typed.contactName ?? sponsor.data?.contactName ?? ''
-  const prompt = useMemo(() => profilePrompt({ website, contactName, baseLanguage,
+  const prompt = useMemo(() => profilePrompt(contentLanguageOf(i18n.language), { website, contactName, baseLanguage,
     otherLanguages: others.filter((language) => language !== baseLanguage), withProducts,
-    maxProducts: limit.data ?? DEFAULT_MAX_PRODUCTS }), [website, contactName, baseLanguage, others, withProducts, limit.data])
+    maxProducts: limit.data ?? DEFAULT_MAX_PRODUCTS }), [i18n.language, website, contactName, baseLanguage, others, withProducts, limit.data])
   const ready = website.trim() !== '' && contactName.trim() !== ''
 
   const copy = async () => {

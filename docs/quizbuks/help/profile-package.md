@@ -4,7 +4,7 @@
 
 - 对象：发起方（FAQ 的 `audience` = `SPONSOR`）
 - 分类：`ACCOUNT`
-- 页面：发起方页面"发起方资料"页的"发起方资料包"一行（导出 / 导入 / 给 AI 的提示词，Q119g 起）（`/sponsor/company`）；商品是右上角发起方名字下的另一页"商品"（`/sponsor/company/products`）
+- 页面：发起方页面"公开主页"页顶部（`/sponsor/company/page`，2027-01-02 起）与"发起方资料"页（`/sponsor/company`，Q119g 起）各有同样的"发起方资料包"一行（导出 / 导入 / 给 AI 的提示词）；商品是右上角发起方名字下的另一页"商品"（`/sponsor/company/products`）
 - 参数（写进文案的数字是缺省值，改了参数时同步改这里）：`qb.products.max` = 12（商品个数上限）
 - 模板：`docs/quizbuks/profile-package-prompts.md`（规则与示例由测试 `ProfilePackagePromptsTest` 与服务器的检查核对；页面上的提示词由 `aiPrompt.test.ts` 核对与它相同）
 - 核对：`ProfilePackageHelpTest` 读本文件，核对上面的数字、页面与按钮的名字（与 `messages.ts` 一致）、三种语言的小节结构相同、文件格式的写法
@@ -17,7 +17,7 @@
 
 **资料包是什么**：一个 `.quizbuks-profile.json` 文件，把你的基本信息、公开主页、商品和邮件服务器的设置存在一起（图片也在里面，邮件服务器的密码从不在里面）。可以用来备份、在测试环境和正式环境之间搬、交给运营商协助你，或者让 AI 工具根据你的官网先起草一份。
 
-**导出**：在"发起方资料"页的"发起方资料包"一行点"导出"。保存下来的文件可以原样再导入。
+**导出**：在"公开主页"或"发起方资料"页的"发起方资料包"一行点"导出"。保存下来的文件可以原样再导入。
 
 **导入**：在同一行点"导入"，选择文件。确认页会逐项列出将新增、修改与删除的内容，你确认后才会写入；全部成功或全部不写。导入只写草稿，不会改变任何审核：公开主页照常自己提交审核，入驻申请还没通过时，基本信息只填进申请表，由你自己提交。
 
@@ -37,7 +37,7 @@
 
 **資料パッケージとは**：`.quizbuks-profile.json` というファイルに、基本情報、公開ページ、商品、メールサーバーの設定をまとめたものです（画像も入りますが、メールサーバーのパスワードは入りません）。バックアップ、テスト環境と本番環境の間の移行、運営パートナーに手伝ってもらうとき、AI ツールに公式サイトから下書きを作らせるときに使います。
 
-**書き出し**：「主催者情報」ページの「主催者情報パッケージ」の行で「書き出す」を押します。保存したファイルはそのまま取り込み直せます。
+**書き出し**：「公開ページ」または「主催者情報」ページの「主催者情報パッケージ」の行で「書き出す」を押します。保存したファイルはそのまま取り込み直せます。
 
 **取り込み**：同じ行の「読み込む」を押してファイルを選びます。確認画面に追加・変更・削除される内容が一つずつ表示され、確認してから書き込まれます。すべて成功するか、何も書き込まれないかのどちらかです。取り込まれるのは下書きだけで、審査の状態は変わりません。公開ページは通常どおりご自身で審査に提出し、参加申請がまだ承認されていないときは、基本情報は申請フォームに入るだけで、ご自身で提出します。
 
@@ -57,7 +57,7 @@
 
 **What a profile package is**: one `.quizbuks-profile.json` file that keeps your basics, public page, products and mail server settings together (with the images, and never the mail server's password). Use it to back up, to move between a test and the live environment, to let your operator help you, or to have an AI tool draft one from your website first.
 
-**Export**: on the "Sponsor profile" page, in the "Sponsor profile package" line, press "Export". The saved file can be imported again as it is.
+**Export**: on the "Public page" or the "Sponsor profile" page, in the "Sponsor profile package" line, press "Export". The saved file can be imported again as it is.
 
 **Import**: in the same line press "Import" and choose the file. The confirmation screen lists each thing that will be added, changed and removed, and nothing is written until you confirm; everything is written or nothing is. An import writes drafts only and never changes a review: your public page is submitted for review as usual, and while your application is not approved the basics only fill in the application, which you send yourself.
 

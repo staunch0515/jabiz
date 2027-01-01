@@ -166,7 +166,7 @@ const en = {
       problemsCopied: 'Copied. Give it to the AI tool that wrote the file, together with the file.',
       prompt: {
         title: 'Prompt for an AI tool',
-        hint: 'Give this prompt to an AI tool that can read web pages (ChatGPT, Gemini, Claude and others). It writes a profile package from your website, which you import here and check item by item. The prompt is written in Chinese; the AI answers in the languages you choose below.',
+        hint: 'Give this prompt to an AI tool that can read web pages (ChatGPT, Gemini, Claude and others). It writes a profile package from your website, which you import here and check item by item. The AI writes in the languages you choose below.',
         website: 'Your website', contact: 'Contact name',
         contactHint: 'The AI copies your name and never looks for a person on the website.',
         base: 'Main language', others: 'Also translate into',
@@ -439,7 +439,7 @@ const zh: typeof en = {
       problemsCopied: '已复制。请连同文件一起交给写这个文件的 AI 工具。',
       prompt: {
         title: '给 AI 工具的提示词',
-        hint: '把这段提示词交给能读网页的 AI 工具（ChatGPT、Gemini、Claude 等），它会根据你的官网写出资料包，再在这里导入、逐项校对。提示词是中文写的；AI 会按下面选的语言作答。',
+        hint: '把这段提示词交给能读网页的 AI 工具（ChatGPT、Gemini、Claude 等），它会根据你的官网写出资料包，再在这里导入、逐项校对。AI 会按下面选的语言写。',
         website: '你的官网', contact: '联系人姓名',
         contactHint: 'AI 只照抄你的名字，不会去网站上找任何人。',
         base: '主语言', others: '另外翻译成',
@@ -712,7 +712,7 @@ const ja: typeof en = {
       problemsCopied: 'コピーしました。ファイルを作った AI ツールに、ファイルと一緒に渡してください。',
       prompt: {
         title: 'AI ツール用のプロンプト',
-        hint: 'ウェブページを読める AI ツール（ChatGPT、Gemini、Claude など）にこのプロンプトを渡すと、公式サイトから資料パッケージを作ってくれます。ここで取り込み、一つずつ確認してください。プロンプトは中国語で書かれています。AI は下で選んだ言語で答えます。',
+        hint: 'ウェブページを読める AI ツール（ChatGPT、Gemini、Claude など）にこのプロンプトを渡すと、公式サイトから資料パッケージを作ってくれます。ここで取り込み、一つずつ確認してください。AI は下で選んだ言語で書きます。',
         website: '公式サイト', contact: '担当者名',
         contactHint: 'AI はあなたの名前をそのまま写し、サイトから人を探すことはしません。',
         base: 'メインの言語', others: '追加で翻訳する言語',
