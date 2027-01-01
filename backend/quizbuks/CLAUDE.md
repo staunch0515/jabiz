@@ -36,7 +36,7 @@
 新规则写进它所约束的目录的 `CLAUDE.md`，并在索引中登记主题；跨模块的、拿不准归哪里的写在这里。
 
 - **金额**：账本与接口一律 JPY、小数位 0（`jabiz.ledger.currency: JPY`、`scale: 0`；字段 `asMonetary("JPY", 0)`）。三个应用前端把金额显示为点数（`1,234 Kudos`，中文"学分"、日文"クドス"，Q61，一处格式化函数）；
-  平台管理系统的通用页面对管理员仍显示 JPY。不写点数以外的对外币种名；例外只有商户商品的标价（Q60b：商店自己的价格，平台不经手，按其币种显示，`qb/products.ts` 的 `formatPrice`）。站内信的金额经 `MessageTexts.kudos`（消息 `qb.kudos.unit`），邮件的金额参数只是数字（`MailValues.amount`）、单位写在各语言的模板中。
+  平台管理系统的通用页面对管理员仍显示 JPY。不写点数以外的对外币种名；例外只有商户商品的标价（Q60b：商店自己的价格，平台不经手，按其币种显示，`qb/products.ts` 的 `formatPrice`）与发起方的充值窗口（写明美元卡扣美元的估算与按日元显示，`quizbuks-web/CLAUDE.md`）。站内信的金额经 `MessageTexts.kudos`（消息 `qb.kudos.unit`），邮件的金额参数只是数字（`MailValues.amount`）、单位写在各语言的模板中。
 - **会计年度**为日历年（`jabiz.fiscal-year-end: 12`）。
 - **语言**：消息资源 `messages_{en,zh,ja}.properties` 三语齐全（`jabizApp { languages("en", "zh", "ja") }`，启动检查）；实体与字段 `entity.<实体>[.<字段>]`、流程 `process.<名>`、参数 `param.<键>`。
   产品显示名只写在 `app.name`（按语言：品牌档案的 `names`，Q61）。
@@ -85,7 +85,7 @@
 | `backend/quizbuks-shopify/CLAUDE.md` | QuizBuks for Shopify |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/publishing/CLAUDE.md` | 发布；竖屏短视频；前置条件；抽题 |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/play/CLAUDE.md` | 答题；题目乱序与难度；报名费 |
-| `backend/quizbuks/src/main/java/com/jabiz/quizbuks/region/CLAUDE.md` | 境外视频与中国大陆 |
+| `backend/quizbuks/src/main/java/com/jabiz/quizbuks/region/CLAUDE.md` | 境外视频与中国大陆；限定地区同时看 IP |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/topic/CLAUDE.md` | 主题词 |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/sharedvideo/CLAUDE.md` | 共享视频 |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/block/CLAUDE.md` | 屏蔽 |

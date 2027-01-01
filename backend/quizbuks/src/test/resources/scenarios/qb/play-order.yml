@@ -440,7 +440,7 @@ steps:
     input:
       versionId: "${v1}"
       name: One of each
-      regions: [JP, ASIA]
+      regions: [GLOBAL]
       startAt: 2026-10-01T01:00:00Z
       endAt: 2026-10-08T00:00:00Z
       passScore: 3
@@ -473,7 +473,7 @@ steps:
     input:
       versionId: "${v2}"
       name: Too hard
-      regions: [JP, ASIA]
+      regions: [GLOBAL]
       startAt: 2026-10-01T01:00:00Z
       endAt: 2026-10-08T00:00:00Z
       passScore: 3
@@ -498,7 +498,7 @@ steps:
       publicationId: "${drawn}"
       versionId: "${v2}"
       name: One of each
-      regions: [JP, ASIA]
+      regions: [GLOBAL]
       startAt: 2026-10-01T01:00:00Z
       endAt: 2026-10-08T00:00:00Z
       passScore: 3
@@ -519,7 +519,7 @@ steps:
     input:
       versionId: "${v2}"
       name: All six
-      regions: [JP, ASIA]
+      regions: [GLOBAL]
       startAt: 2026-10-01T01:00:00Z
       endAt: 2026-10-08T00:00:00Z
       passScore: 6

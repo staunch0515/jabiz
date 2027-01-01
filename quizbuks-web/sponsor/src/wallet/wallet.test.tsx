@@ -190,6 +190,42 @@ describe('the wallet', () => {
     expect(screen.getByTestId('topup-new-sponsor')).toHaveTextContent('Remaining: 40,000 Kudos.')
   })
 
+  it('says a dollar card is debited in dollars, about how many, and that QuizBuks shows yen (the owner, 2027-01-02)', async () => {
+    server({ limit: { min: '1000', max: '1000000', limited: false, maxTotal: null, remaining: null, until: null,
+      usdJpy: '150.00' } })
+    window.history.replaceState(null, '', '/money/wallet')
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByTestId('topup-open'))
+    await screen.findByText(/estimate at ¥150 to the US dollar/)
+    expect(screen.getByTestId('topup-charged')).toHaveTextContent(
+      'Your card is debited in its own currency (a US dollar card in dollars); your bank converts.')
+    expect(screen.getByTestId('topup-yen')).toHaveTextContent('always shown in Japanese yen: ¥1 = 1 Kudos.')
+    await user.type(screen.getByTestId('topup-amount'), '10,000')
+    expect(screen.getByTestId('topup-charged')).toHaveTextContent('about US$67 on a US dollar card.')
+    expect(screen.getByTestId('topup-yen')).toHaveTextContent('¥10,000 = 10,000 Kudos.')
+    await user.type(screen.getByTestId('topup-amount'), '0')
+    expect(screen.getByTestId('topup-charged')).toHaveTextContent('about US$667 on a US dollar card.')
+    expect(screen.getByTestId('topup-yen')).toHaveTextContent('¥100,000 = 100,000 Kudos.')
+    await user.clear(screen.getByTestId('topup-amount'))
+    await user.type(screen.getByTestId('topup-amount'), '1000')
+    expect(screen.getByTestId('topup-charged')).toHaveTextContent('about US$6.67 on a US dollar card.')
+    expect(screen.getByTestId('topup-yen')).toHaveTextContent('¥1,000 = 1,000 Kudos.')
+  })
+
+  it('still says yen, and estimates nothing, when the platform has no rate', async () => {
+    server({ limit: { min: '1000', max: '1000000', limited: false, maxTotal: null, remaining: null, until: null,
+      usdJpy: null } })
+    window.history.replaceState(null, '', '/money/wallet')
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByTestId('topup-open'))
+    await screen.findByTestId('topup-limit')
+    await user.type(screen.getByTestId('topup-amount'), '10000')
+    expect(screen.getByTestId('topup-yen')).toHaveTextContent('Japanese yen')
+    expect(screen.getByTestId('topup-yen')).not.toHaveTextContent('US$')
+  })
+
   it('says nothing of a new Sponsor\'s limit once it no longer applies', async () => {
     server({ limit: { min: '1000', max: '1000000', limited: false, maxTotal: null, remaining: null, until: null } })
     window.history.replaceState(null, '', '/money/wallet')
