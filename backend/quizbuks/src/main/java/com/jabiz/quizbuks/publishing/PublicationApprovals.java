@@ -71,6 +71,10 @@ public final class PublicationApprovals {
         content.put("versionContentHash", versionContentHash);
         content.put("name", draft.name());
         content.put("regions", draft.regions());
+        // IP-REGION: only a publication that wants it names it, so earlier hashes stand.
+        if (draft.regionsByAddress()) {
+            content.put("regionsByAddress", true);
+        }
         content.put("startAt", draft.startAt());
         content.put("endAt", draft.endAt());
         content.put("timeLimitSec", draft.timeLimitSec());

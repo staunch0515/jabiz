@@ -279,6 +279,8 @@ export interface SummaryValues {
   quizTitle: string | null
   versionLabel: string | null
   regions: readonly string[]
+  /** IP-REGION: the address must be in them too. */
+  regionsByAddress?: boolean
   startAt: string | null
   endAt: string | null
   timeLimitSec: number | null
@@ -403,7 +405,8 @@ function useSummaryItems(values: SummaryValues): DescriptionItem[] {
     { key: 'audience', label: t('publishing.field.audience'),
       value: <span data-testid="summary-audience">{t(`publishing.audience.scopes.${audience}`)}</span> },
     ...(audience === 'PUBLIC' && values.regions.length > 0
-      ? [{ key: 'regions', label: t('publishing.field.regions'), value: regionsText(values.regions) }] : []),
+      ? [{ key: 'regions', label: t('publishing.field.regions'), value: values.regionsByAddress
+        ? `${regionsText(values.regions)} · ${t('publishing.sectionLine.byAddress')}` : regionsText(values.regions) }] : []),
     ...(audience === 'PUBLIC' && values.conditions
       ? [{ key: 'conditions', label: t('publishing.audience.title'),
         // P29 (S11-5): 按条件 with no condition is complete and means everyone: 「所有学者」, as the closed summary and the

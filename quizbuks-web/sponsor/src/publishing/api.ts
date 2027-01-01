@@ -130,6 +130,8 @@ export interface Publication {
   audience: Audience
   /** S11q: where it appears. */
   placement: Placement
+  /** IP-REGION: the address (IP) must be in the regions too, to start and to open a digital prize. */
+  regionsByAddress?: boolean
   /** Q70: "referrals welcome"; null when not. */
   referral: ReferralPolicy | null
   /** Q73b: the languages offered, the main one first (none: the version's base only), and the texts in them. */
@@ -352,6 +354,8 @@ export interface SaveInput {
   audience: Audience
   /** S11q: where it appears; left out is the feed. */
   placement?: Placement
+  /** IP-REGION: also want the address in the regions; left out is no. */
+  regionsByAddress?: boolean
   /** Q70: "referrals welcome", whole; null for not welcome. */
   referral?: ReferralInput | null
   /** Q73b: the languages offered, the main one first (none: the version's base only). */
@@ -495,6 +499,13 @@ const bool = (value: unknown): boolean => value === true || value === 'true'
 export const methodOf = (value: unknown): RewardMethod =>
   (REWARD_METHODS as readonly string[]).includes(String(value)) ? (value as RewardMethod) : 'PLATFORM'
 
+/**
+ * IP-REGION: whether looking at the address means anything (`region.AddressRegions.applies`): a public publication whose
+ * regions are not everyone's.
+ */
+export const addressCounts = (audience: Audience, regions: readonly string[]): boolean =>
+  audience === 'PUBLIC' && regions.length > 0 && !regions.includes('GLOBAL')
+
 /** The regions of their written form (`GLOBAL,JP`). */
 export const regionsOf = (value: unknown): string[] => (value == null || value === '' ? [] : String(value).split(','))
 
@@ -540,6 +551,7 @@ export function toPublication(row: Row): Publication {
     digitalSendDays: numOrNull(row.digitalSendDays),
     audience: audienceOf(row.audience),
     placement: placementOf(row.placement),
+    regionsByAddress: row.regionsByAddress === true || row.regionsByAddress === 'true',
     referral: referralPolicy(row.referral),
     languages: languagesOf(row.languages),
     translations: translationsOf(row.translations),
@@ -1248,6 +1260,8 @@ export interface PublicationForm {
   digitalContent: string
   audience: Audience
   placement: Placement
+  /** IP-REGION: as ticked; sent only while the regions are narrower than everyone (`addressCounts`). */
+  regionsByAddress: boolean
   /** Q70: "referrals welcome" as typed; its fields keep what was typed while switched off, but are not sent. */
   referralEnabled: boolean
   referralQuota: string
@@ -1312,6 +1326,7 @@ export function formOf(detail: PublicationDetail | null): PublicationForm {
     digitalContent: '',
     audience: p?.audience ?? 'PUBLIC',
     placement: p?.placement ?? 'FEED',
+    regionsByAddress: p?.regionsByAddress ?? false,
     referralEnabled: !!p?.referral,
     referralQuota: text(p?.referral?.quota),
     referralMethod: (p?.referral?.method as RewardMethod | undefined) ?? 'PLATFORM',
@@ -1504,6 +1519,7 @@ export function inputOf(form: PublicationForm, publicationId: string | null, bas
       } : {}),
       audience: form.audience,
       placement: form.placement,
+      ...(form.regionsByAddress && addressCounts(form.audience, form.regions) ? { regionsByAddress: true } : {}),
       referral,
       // F-S3d: the node, or none; the server writes what is given (leaving it out unbinds).
       treeId: form.treeNode?.treeId ?? null,

@@ -39,6 +39,7 @@ params:
   at:            { kind: { type: temporal, role: EVENT_TIME }, required: true, description: The time the page is for (the client's now) }
   country:       { kind: { type: text, maxLength: 2 }, description: "The taker's country (QbCountry.code)" }
   mainlandChina: { kind: { type: bool }, description: "F-S11: whether the caller's address is in mainland China, as GET /api/client/region said; publications with a foreign video and no exception are then not for them" }
+  addressCountry: { kind: { type: text, maxLength: 2 }, description: "IP-REGION: the country of the caller's address, as GET /api/client/region said (ZZ: unknown); none: not asked, the start decides" }
   languages:     { kind: { type: text, maxLength: 20 }, description: "No longer read (2026-12-14): it is shown in the caller's interface language when it offers it, else in its own; an attempt in progress in its own. Still accepted from clients that send it" }
 results:
   publicationId:  { from: QbPublicationCard.publicationId }
@@ -102,6 +103,7 @@ results:
   canView:        { kind: { type: bool } }
   viewedAt:       { from: QbVideoView.viewedAt }
   regionBlocked:  { kind: { type: bool } }
+  addressBlocked: { kind: { type: bool } }
   matched:        { kind: { type: bool } }
   treeId:         { from: QbPublicationCard.treeId }
   treeNodeId:     { from: QbPublicationCard.treeNodeId }
@@ -292,10 +294,11 @@ SELECT
     d.last30d AS last30d,
     d.statsAt AS statsAt,
     (d.shown AND d.startable AND d.matched AND d.nodeUnlocked AND d.kind <> 'VIDEO'
-     AND (d.myAttemptId IS NULL OR d.myRetakeable) AND NOT d.regionBlocked AND d.blocks IS NULL) AS canStart,
+     AND (d.myAttemptId IS NULL OR d.myRetakeable) AND NOT d.regionBlocked AND NOT d.addressBlocked AND d.blocks IS NULL) AS canStart,
     (d.kind = 'VIDEO' AND d.shown AND d.matched AND NOT d.regionBlocked AND d.blocks IS NULL) AS canView,
     d.viewedAt AS viewedAt,
     d.regionBlocked AS regionBlocked,
+    d.addressBlocked AS addressBlocked,
     d.matched AS matched,
     d.treeId AS treeId,
     d.treeNodeId AS treeNodeId,
@@ -624,7 +627,14 @@ SELECT
                AND ((rx.{{QbRegionException.kind}} = 'PUBLICATION'
                      AND rx.{{QbRegionException.publicationId}} = CAST(c.{{QbPublicationCard.publicationId}} AS text))
                     OR (rx.{{QbRegionException.kind}} = 'SPONSOR'
-                        AND rx.{{QbRegionException.sponsorId}} = c.{{QbPublicationCard.publisherId}})))) AS regionBlocked
+                        AND rx.{{QbRegionException.sponsorId}} = c.{{QbPublicationCard.publisherId}})))) AS regionBlocked,
+    -- IP-REGION: a publication that looks at the address, from a country outside its regions or unknown
+    -- (region.AddressRegions is the one definition; the start checks the address itself).
+    (c.{{QbPublicationCard.regionsByAddress}} AND CAST(:addressCountry AS text) IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM {{QbCountry}} ac
+                         WHERE ac.{{QbCountry.code}} = CAST(:addressCountry AS text)
+                           AND string_to_array(ac.{{QbCountry.regions}}, ',')
+                               && string_to_array(c.{{QbPublicationCard.regions}}, ','))) AS addressBlocked
 FROM {{QbPublicationCard}} c
 JOIN {{QbPublicationCounter}} n ON n.{{QbPublicationCounter.publicationId}} = c.{{QbPublicationCard.publicationId}}
 JOIN {{QbPublicationStartCounter}} s

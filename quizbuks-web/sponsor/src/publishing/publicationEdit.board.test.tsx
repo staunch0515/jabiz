@@ -312,7 +312,9 @@ describe('board S11 编辑发布（草稿）', () => {
       return copy.textContent
     }
     expect(items.map(shown)).toEqual([
-      '居住的国家或地区学者资料是其中之一日本中国剩 9,600',
+      // IP-REGION: the tick under the regions is not on the board; it is there while they leave somebody out.
+      '居住的国家或地区学者资料是其中之一日本中国剩 9,600严格限制：同时检查上网地址（IP）'
+        + '开始答题和打开电子奖品时，IP 地址也必须在这些地区；查不到所在地的也不行。不勾选时，只看学者自己填写的国家。用 VPN 的人仍可能绕过。',
       '年龄学者资料在之间20 – 45 岁剩 5,100',
       '兴趣学者资料包含任一茶旅行剩 1,830',
       '每周喝几次茶自定义项目至少3 次剩 约 640',

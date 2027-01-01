@@ -74,6 +74,7 @@ import {
   DIGITAL_CONTENT_LENGTH,
   DIGITAL_DELIVERIES,
   DIGITAL_DESCRIPTION_LENGTH,
+  addressCounts,
   REGIONS,
   savePublication,
   setPublicationTopics,
@@ -1073,7 +1074,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
             ? <p className="text-muted-foreground text-sm">{t('publishing.audience.loading')}</p>
             : <AudienceConditions value={conditions} disabled={locked} rules={feeQuote.data?.rules}
               regions={{ value: form.regions, options: REGIONS, label: regionLabel, problem: problemOf('regions'),
-                onChange: (regions) => set('regions', regions) }}
+                onChange: (regions) => set('regions', regions),
+                // IP-REGION: only where the regions leave somebody out.
+                byAddress: addressCounts(form.audience, form.regions) ? { value: form.regionsByAddress,
+                  onChange: (value) => set('regionsByAddress', value) } : undefined }}
               items={customItems.data} steps={count?.steps} reached={count?.reached}
               sponsorName={sponsor.data?.company}
               countLine={publicationId

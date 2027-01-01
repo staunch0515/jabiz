@@ -1984,6 +1984,35 @@ describe('foreign videos and mainland China (F-S11)', () => {
   })
 })
 
+describe('answering only from certain places (IP-REGION)', () => {
+  const from = (country: string | null) => (path: string) => (path === '/api/client/region'
+    ? json(200, { country, mainlandChina: false, known: country !== null }) : undefined)
+
+  it.each([['JP', 'JP'], [null, 'ZZ']])('explains it before the start, for an address in %s', async (country, sent) => {
+    const { calls } = server({ extra: from(country), publicationPage: () => json(200, { items: [publication({
+      addressBlocked: true, canStart: false })], offset: 0, limit: 1 }) })
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    const page = await screen.findByTestId('detail-address-unavailable')
+    expect(page).toHaveTextContent('This quiz cannot be answered from where you are')
+    expect(page).toHaveTextContent('VPN')
+    expect(screen.queryByTestId('detail-start')).toBeNull()
+    const read = calls.find((c) => c.path === '/api/queries/qb.app.publication')!.body as {
+      params: Record<string, unknown> }
+    expect(read.params).toMatchObject({ addressCountry: sent })
+    await expectAccessible()
+  })
+
+  it('leaves an attempt already started to be continued', async () => {
+    server({ extra: from('JP'), publicationPage: () => json(200, { items: [publication({
+      addressBlocked: true, canStart: false, myAttemptId: 'a1', myStatus: 'IN_PROGRESS' })], offset: 0, limit: 1 }) })
+    window.history.replaceState(null, '', `/p/${PUB}`)
+    render(<App />)
+    expect(await screen.findByTestId('detail')).toBeInTheDocument()
+    expect(screen.queryByTestId('detail-address-unavailable')).toBeNull()
+  })
+})
+
 describe('referrals (Q70)', () => {
   const POLICY = { quota: 20, method: 'PLATFORM', amount: '300', description: null, referrerRequires: 'NONE',
     refereeRules: ['NOT_REGULAR'], days: 7 }

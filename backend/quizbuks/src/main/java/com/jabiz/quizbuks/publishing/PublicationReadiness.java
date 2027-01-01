@@ -25,11 +25,24 @@ public final class PublicationReadiness {
         Integer timeLimitSec, Integer passScore, BigDecimal budgetCap, Integer maxWinners, String rewardMethod,
         String redeemDescription, String audience, String digitalDelivery, String digitalDescription,
         boolean hasDigitalContent, ReferralPolicy referral, Integer pickCount, BigDecimal entryFee,
-        Map<String, Integer> pickByDifficulty, String prizeName, String placement, Map<String, Integer> pickByGroup) {
+        Map<String, Integer> pickByDifficulty, String prizeName, String placement, Map<String, Integer> pickByGroup,
+        boolean regionsByAddress) {
 
         public Draft {
             pickByDifficulty = pickByDifficulty == null ? Map.of() : Map.copyOf(pickByDifficulty);
             pickByGroup = pickByGroup == null ? Map.of() : Map.copyOf(pickByGroup);
+        }
+
+        /** As before IP-REGION: the address is not looked at. */
+        public Draft(UUID versionId, String name, String regions, Instant startAt, Instant endAt,
+            Integer timeLimitSec, Integer passScore, BigDecimal budgetCap, Integer maxWinners, String rewardMethod,
+            String redeemDescription, String audience, String digitalDelivery, String digitalDescription,
+            boolean hasDigitalContent, ReferralPolicy referral, Integer pickCount, BigDecimal entryFee,
+            Map<String, Integer> pickByDifficulty, String prizeName, String placement,
+            Map<String, Integer> pickByGroup) {
+            this(versionId, name, regions, startAt, endAt, timeLimitSec, passScore, budgetCap, maxWinners,
+                rewardMethod, redeemDescription, audience, digitalDelivery, digitalDescription, hasDigitalContent,
+                referral, pickCount, entryFee, pickByDifficulty, prizeName, placement, pickByGroup, false);
         }
 
         /** As before QB5: no draw by group. */

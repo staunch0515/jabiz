@@ -427,6 +427,7 @@ public final class VideoPublications {
         Object regions = publication.get("regions");
         card.put("regions", regions == null ? Regions.GLOBAL : regions);
         card.put("audience", Audience.of(publication.get("audience")));
+        card.put("regionsByAddress", false);
         card.put("placement", Placement.of(publication.get("placement")));
         card.put("startAt", startAt);
         card.put("endAt", endAt);

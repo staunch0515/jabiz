@@ -9,7 +9,7 @@ import type { Condition } from '../qb/audience'
 import { CONTENT_LANGUAGES, type ContentLanguage } from '../qb/api'
 import type { MissingItem } from './missing'
 import type { DraftSection } from './sections'
-import type { PublicationForm, RewardMethod } from './api'
+import { addressCounts, type PublicationForm, type RewardMethod } from './api'
 import './checkMessages'
 
 /** What the draft page knows besides the form, for the lines of its closed sections. */
@@ -238,6 +238,9 @@ export function useDraftSummaries() {
     // (S11c), the countries being one of the N unless they are 全球, which adds nothing and is never printed.
     const regionNames = form.regions.includes('GLOBAL') ? [] : facts.regionNames ?? []
     const conditionItems = facts.conditions.map(facts.conditionLine)
+    // IP-REGION: said after the audience, as it narrows whom the countries let in.
+    const strict = form.regionsByAddress && addressCounts(form.audience, form.regions)
+      ? [t('publishing.sectionLine.byAddress')] : []
     // 需求方 2026-12-15: 「所有用中文的学者」 / 「… · 用中文的学者」 unless it offers all three (none known: as before).
     const spoken = audienceLanguages.named(seenInLanguages(form, facts.missing, facts.baseLanguage))
     const audience = form.audience === 'INVITED' ? t('publishing.audience.scopes.INVITED')
@@ -251,7 +254,7 @@ export function useDraftSummaries() {
           ...conditionItems, ...(spoken ? [t('publishing.sectionLine.takersUsing', { languages: spoken })] : [])]) })
     // S11q (PUB-LINK-ONLY): only by QR code or link says so first.
     const placed = form.placement === 'LINK_ONLY'
-      ? joinDots([t('publishing.audience.places.LINK_ONLY'), audience]) : audience
+      ? joinDots([t('publishing.audience.places.LINK_ONLY'), audience, ...strict]) : joinDots([audience, ...strict])
 
     const share = joinDots([form.referralEnabled ? t('publishing.sectionLine.referralOn') : t('publishing.sectionLine.referralOff'),
       facts.sharedVideo ? t('publishing.sectionLine.sharedOn') : t('publishing.sectionLine.sharedOff')])
