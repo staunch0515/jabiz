@@ -390,7 +390,8 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
   const languages = shownLanguages(i18n.language)
   // F-S11: from mainland China, a publication with a video that cannot be played there says it is not available.
   const region = useMainlandChina()
-  const request = { publicationId, at, country, languages, mainlandChina: region.mainlandChina }
+  const request = { publicationId, at, country, languages, mainlandChina: region.mainlandChina,
+    addressCountry: region.addressCountry }
   // Q70: how many referral claims this page made: the page is read again after one (a new key, so that a claim
   // answered while the first read is on its way is not lost in that read).
   const [claims, setClaims] = useState(0)
@@ -440,7 +441,7 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
   // A page that shows no publication (not found, an error, blocked, not in this region) keeps the menu as a way on.
   const read = publication.data
   useHidePhoneNav(publication.isPending || (!!read && (!!read.myAttemptId
-    || (!read.regionBlocked && (read.blocks ?? []).length === 0))))
+    || (!read.regionBlocked && !read.addressBlocked && (read.blocks ?? []).length === 0))))
   const achievementId = publication.data?.achievementId ?? null
   const holders = useQuery({ queryKey: ['qb', 'achievement-holders', achievementId],
     queryFn: () => readAchievementHolders(achievementId!), enabled: !!achievementId && !publication.data?.nodeLit,
@@ -468,6 +469,13 @@ export function PublicationPage({ publicationId, country }: { publicationId: str
       description={t('detail.regionUnavailableHint')}
       action={<Button asChild variant="outline"><Link to="/">{t('detail.backHome')}</Link></Button>}
       data-testid="detail-region-unavailable" />
+  }
+  if (p.addressBlocked && !p.myAttemptId) {
+    // IP-REGION: it is answered from certain countries only, and this address is in none of them (or unknown).
+    return <PageState kind="notFound" titleAs="h1" title={t('detail.addressUnavailable')}
+      description={t('detail.addressUnavailableHint')}
+      action={<Button asChild variant="outline"><Link to="/">{t('detail.backHome')}</Link></Button>}
+      data-testid="detail-address-unavailable" />
   }
   const blocks = p.blocks ?? []
   if (blocks.length > 0 && !p.myAttemptId) {

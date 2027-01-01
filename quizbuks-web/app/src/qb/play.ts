@@ -491,6 +491,8 @@ export interface PublicationView {
    * exception: the page says it is not available in the caller's region instead of showing it; it cannot be started.
    */
   regionBlocked: boolean
+  /** IP-REGION: the publication is limited to some regions, and the browser's address is outside them or unknown. */
+  addressBlocked?: boolean
   /** Q70: "referrals welcome" as frozen on the card (its JSON, `ReferralPolicy`); null when not welcome. */
   referral: ReferralPolicy | null
   /** Q70: the caller's own referral to this publication (a friend referred them), and until when it counts. */
@@ -564,6 +566,8 @@ export interface PublicationRequest {
   languages?: readonly string[]
   /** F-S11: the browser's address is in mainland China (`useMainlandChina`). */
   mainlandChina?: boolean
+  /** IP-REGION: the country of the browser's address (`useMainlandChina`); `ZZ` when the platform does not know it. */
+  addressCountry?: string | null
 }
 
 /** F-S8: what a block blocks: a publication, a quiz, a sponsor or a video provider. */
@@ -674,6 +678,7 @@ export async function readPublication(request: PublicationRequest): Promise<Publ
     statsAt: textOrNull(row.statsAt),
     canStart: row.canStart === true || row.canStart === 'true',
     regionBlocked: row.regionBlocked === true || row.regionBlocked === 'true',
+    addressBlocked: row.addressBlocked === true || row.addressBlocked === 'true',
     matched: row.matched !== false && row.matched !== 'false',
     referral: translatedReferral(referralPolicy(row.referral), row.referralDescription),
     myReferralStatus: textOrNull(row.myReferralStatus),

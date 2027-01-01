@@ -10,7 +10,9 @@ import { useQuery } from '@tanstack/react-query'
  */
 export const REGION_QUERY = ['qb', 'client-region'] as const
 
-export function useMainlandChina(): { mainlandChina: boolean; pending: boolean } {
+/** `addressCountry` (IP-REGION): the address's country, `ZZ` when unknown; null before the answer. */
+export function useMainlandChina(): { mainlandChina: boolean; pending: boolean; addressCountry: string | null } {
   const region = useQuery({ queryKey: REGION_QUERY, queryFn: clientRegion, staleTime: 5 * 60_000, retry: false })
-  return { mainlandChina: region.data?.mainlandChina === true, pending: region.isPending }
+  return { mainlandChina: region.data?.mainlandChina === true, pending: region.isPending,
+    addressCountry: region.data ? region.data.country ?? 'ZZ' : null }
 }

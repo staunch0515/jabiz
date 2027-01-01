@@ -341,6 +341,16 @@ public final class AttemptProcesses {
                     AttemptProcesses::starting))
                 .compute("Refuse a foreign video in mainland China", (metadata, ctx) -> com.jabiz.quizbuks.region
                     .RegionStart.refuse(ctx, first(ctx, CARD_BEFORE), ctx.get(PUB_KEY), starting(ctx), refusals))
+                // IP-REGION: a card limited to some regions: a new start wants the address in them too, whatever
+                // the profile says; an unknown address is refused. Such a card only: one statement more, before any lock.
+                .steps(b -> com.jabiz.quizbuks.region.AddressRegions.load(b,
+                    ctx -> starting(ctx) ? first(ctx, CARD_BEFORE) : null))
+                .compute("Refuse an address outside the regions", (metadata, ctx) -> {
+                    if (starting(ctx)) {
+                        com.jabiz.quizbuks.region.AddressRegions.refuse(ctx, first(ctx, CARD_BEFORE), "publicationId",
+                            com.jabiz.quizbuks.region.RegionCodes.ADDRESS);
+                    }
+                })
                 // Q121b (requirement change of 2026-12): watching the video is no longer required before starting; the
                 // App's report of the playback is still recorded on the attempt.
                 // F-S2b1: a publication bound to a knowledge graph's node reads the node's row with the caller's lit

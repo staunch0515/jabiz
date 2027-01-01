@@ -85,7 +85,7 @@
 | `backend/quizbuks-shopify/CLAUDE.md` | QuizBuks for Shopify |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/publishing/CLAUDE.md` | 发布；竖屏短视频；前置条件；抽题 |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/play/CLAUDE.md` | 答题；题目乱序与难度；报名费 |
-| `backend/quizbuks/src/main/java/com/jabiz/quizbuks/region/CLAUDE.md` | 境外视频与中国大陆 |
+| `backend/quizbuks/src/main/java/com/jabiz/quizbuks/region/CLAUDE.md` | 境外视频与中国大陆；限定地区同时看 IP |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/topic/CLAUDE.md` | 主题词 |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/sharedvideo/CLAUDE.md` | 共享视频 |
 | `backend/quizbuks/src/main/java/com/jabiz/quizbuks/block/CLAUDE.md` | 屏蔽 |

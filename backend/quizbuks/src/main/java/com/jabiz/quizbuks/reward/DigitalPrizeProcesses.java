@@ -7,15 +7,21 @@ import com.jabiz.process.ProcessContext;
 import com.jabiz.process.ProcessDefinition;
 import com.jabiz.process.ProcessDefinitionBuilder;
 import com.jabiz.process.StepSpec;
+import com.jabiz.query.EntityQuery;
+import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.identity.CallerChecks;
 import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.operator.OperatorChecks;
+import com.jabiz.quizbuks.publishing.QbPublications;
+import com.jabiz.quizbuks.region.AddressRegions;
+import com.jabiz.quizbuks.region.RegionCodes;
 import com.jabiz.runtime.EntityInstance;
 import com.jabiz.runtime.process.steps.HoldLock;
 import com.jabiz.runtime.process.steps.LoadEntity;
 import com.jabiz.runtime.process.steps.LoadParams;
 import com.jabiz.runtime.process.steps.PublishEvent;
+import com.jabiz.runtime.process.steps.QueryEntities;
 import com.jabiz.runtime.security.secret.SealSecret;
 import com.jabiz.runtime.task.CloseTasks;
 import com.jabiz.runtime.task.CreateTask;
@@ -112,6 +118,7 @@ public final class DigitalPrizeProcesses {
     static final String ID = "digitalPrizeId";
     static final String PRIZE = "prize";
     static final String CONTENT = "content";
+    static final String CARD = "card";
     static final String SEALED = "sealed";
     static final String PARAMS = "params";
     static final String OUTPUT = "output";
@@ -154,6 +161,14 @@ public final class DigitalPrizeProcesses {
                             + "content yet", Map.of("status", String.valueOf((Object) prize.get("status")))));
                     }
                 })
+                // IP-REGION: the code is given only where the quiz may be answered. The first time only: a winner who has seen the code reads it again anywhere.
+                .step("Load the publication's card", QueryEntities.<ProcessContext>of(
+                    QbPublications.defaultDataset(QbPublications.CARD), ctx -> EntityQuery.builder()
+                        .where(new QueryPredicate.In("publicationId", unopened(ctx)
+                            ? List.of(uuid(prize(ctx).get("publicationId"))) : List.of())).limit(1).build(), CARD))
+                .steps(b -> AddressRegions.load(b, DigitalPrizeProcesses::card))
+                .compute("Refuse an address outside the regions", (metadata, ctx) -> AddressRegions.refuse(ctx,
+                    card(ctx), "digitalPrizeId", RegionCodes.PRIZE_ADDRESS))
                 .step("Open the content", StepSpec.of(OpenDigitalPrize.class, NoMetadata.INSTANCE))
                 .compute("Note the opening", (metadata, ctx) -> {
                     if (ctx.hasViolations()) {
@@ -172,6 +187,16 @@ public final class DigitalPrizeProcesses {
                         ctx.get(CONTENT, String.class), openedAt));
                 });
         });
+    }
+
+    private static boolean unopened(ProcessContext ctx) {
+        return !ctx.hasViolations() && prize(ctx).get("openedAt") == null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static EntityInstance card(ProcessContext ctx) {
+        List<EntityInstance> cards = (List<EntityInstance>) ctx.get(CARD);
+        return cards == null || cards.isEmpty() ? null : cards.getFirst();
     }
 
     // ---- send (sponsor) --------------------------------------------------------------------------------------------

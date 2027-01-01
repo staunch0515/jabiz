@@ -22,8 +22,10 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -37,10 +39,15 @@ import static org.assertj.core.api.Assertions.assertThat;
  * home's own filters (placement, the interface language, the strict mode, one's own publications) are not "who may
  * see it" and a link still shows and counts it.
  */
+// The addresses are ForeignVideoIT's: Japan, unless a test says where it is.
+@TestPropertySource(properties = {"jabiz.geoip.database=src/test/resources/geoip/test-countries.csv",
+    "jabiz.security.trusted-proxies=10.0.0.0/8"})
+@Import(ForeignVideoIT.Connection.class)
 class VideoAudienceIT extends VideoAudienceItSupport {
 
     @AfterEach
     void onlyInserted() {
+        ForeignVideoIT.address = ForeignVideoIT.JAPAN;
         assertNothingUpdated();
     }
 
@@ -118,15 +125,17 @@ class VideoAudienceIT extends VideoAudienceItSupport {
         sees("another language", jp, chinese, true, true, VideoViewRules.COUNTED);
 
         // 12: a foreign video from mainland China (the page passes what the platform said of the address; the report
-        // reads the address itself, the tests' unknown one counting as mainland China).
+        // reads the address itself).
         Map<String, Object> mainland = Map.of("mainlandChina", true);
         String foreign = liveVideo(sponsor, FOREIGN, Map.of());
         assertThat(page(jp, "JP", foreign, mainland)).containsEntry("regionBlocked", true);
+        ForeignVideoIT.address = ForeignVideoIT.UNKNOWN;
         sees("a foreign video", jp, "JP", foreign, mainland, false, false, VideoViewRules.NOT_VISIBLE);
         // With an exception of headquarters for the Sponsor it is as any.
         run(RegionExceptions.ADD, TestTokens.bearer(tokens, "q127c-region", QbPermissions.ADMIN_REGION_READ,
             QbPermissions.ADMIN_REGION_WRITE), body("kind", "SPONSOR", "sponsorId", sponsor, "reason", "Licensed"));
         sees("a foreign video with an exception", jp, "JP", foreign, mainland, true, true, VideoViewRules.COUNTED);
+        ForeignVideoIT.address = ForeignVideoIT.JAPAN;
     }
 
     // ---- 13, 14, 15, 16: blocks, the strict mode, one's own and a staff member's -------------------------------------

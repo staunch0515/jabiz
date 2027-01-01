@@ -245,7 +245,14 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
       editor: checkboxes('regions', label, regions.options, regions.value, regions.label, regions.onChange),
       left: leftText('regions', reached),
       onRemove: () => { setRegionsOn(false); regions.onChange([]) },
-      notes: regions.problem && <p className="text-destructive text-sm" data-testid="publication-regions-error">{regions.problem}</p> }))
+      notes: <>
+        {regions.problem && <p className="text-destructive text-sm" data-testid="publication-regions-error">{regions.problem}</p>}
+        {/* IP-REGION: limited to some regions, the address must be there too; no setting (region.AddressRegions). */}
+        {regions.value.length > 0 && !regions.value.includes('GLOBAL') && (
+          <p className="text-muted-foreground text-sm leading-relaxed" data-testid="publication-regions-address">
+            {t('publishing.audience.regionsAddress')}</p>
+        )}
+      </> }))
   }
   for (const criterion of active) {
     const condition = find(criterion.key)!

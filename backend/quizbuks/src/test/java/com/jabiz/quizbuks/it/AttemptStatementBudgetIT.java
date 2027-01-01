@@ -231,7 +231,8 @@ class AttemptStatementBudgetIT extends TreeItSupport {
         keyed("QB_ATTEMPT_START", taker(userId), body("publicationId", official.publicationId()));
         List<List<String>> start = SqlStatementLog.transactions();
         report("QB_ATTEMPT_START (a retake)", start);
-        assertBudget("QB_ATTEMPT_START (a retake)", start, budget(RETAKE_TOTAL), budget(RETAKE_LOCKED));
+        // IP-REGION: this publication is limited to some regions, so the address's country is read too, outside the lock.
+        assertBudget("QB_ATTEMPT_START (a retake)", start, budget(RETAKE_TOTAL) + 1, budget(RETAKE_LOCKED));
         assertThat(SqlStatementLog.locks()).containsExactly(PublicationMoves.startLockName(official.publicationId()));
     }
 
