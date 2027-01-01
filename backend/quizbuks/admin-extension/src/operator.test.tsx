@@ -208,14 +208,28 @@ describe('headquarters', () => {
     expect(within(rows[0]).queryByTestId('member-no-role')).not.toBeInTheDocument()
     await expectAccessible(container)
     const user = userEvent.setup()
-    await user.type(screen.getByTestId('member-user'), ` ${MEMBER} `)
+    // Chosen by name or address: nobody has to know a user id.
+    expect(screen.getByTestId('member-add')).toBeDisabled()
+    await user.click(screen.getByTestId('member-user'))
+    await user.type(await screen.findByPlaceholderText('Name, address or company'), 'lena')
+    await user.click(await screen.findByRole('option', { name: /Lena Lead/ }))
     await user.click(screen.getByTestId('member-lead'))
     await user.click(screen.getByTestId('member-add'))
     await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(OPERATOR_PROCESS.memberAdd,
-      { operatorId: OPERATOR, userId: MEMBER, lead: true }))
+      { operatorId: OPERATOR, userId: LEAD, lead: true }))
     await user.click(within(rows[1]).getByTestId('member-remove'))
     await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(OPERATOR_PROCESS.memberRemove,
       { userId: MEMBER }))
+  })
+
+  it('takes a user id for a new member from who may not search the users', async () => {
+    server.permissions = new Set([PERMISSION.operatorsRead, PERMISSION.operatorsWrite])
+    renderAt(`/qb/operators/${OPERATOR}`, '/qb/operators/:operatorId', <OperatorPage />)
+    const user = userEvent.setup()
+    await user.type(await screen.findByTestId('member-user'), ` ${MEMBER} `)
+    await user.click(screen.getByTestId('member-add'))
+    await waitFor(() => expect(server.runProcess).toHaveBeenCalledWith(OPERATOR_PROCESS.memberAdd,
+      { operatorId: OPERATOR, userId: MEMBER, lead: false }))
   })
 
   it('saves the operator with the revision it read, and moves Sponsors with a reason', async () => {
