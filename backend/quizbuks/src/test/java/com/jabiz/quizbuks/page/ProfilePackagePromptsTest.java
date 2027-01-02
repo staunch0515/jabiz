@@ -41,7 +41,7 @@ class ProfilePackagePromptsTest {
         while (blocks.find()) {
             examples.add(blocks.group(1));
         }
-        assertThat(examples).hasSize(2);
+        assertThat(examples).hasSize(3);
         for (String example : examples) {
             Map<String, Object> json = JsonMapper.builder().build().readValue(example, Map.class);
             ProfilePackage.Read read = ProfilePackage.read(json);
@@ -52,7 +52,9 @@ class ProfilePackagePromptsTest {
             assertThat(profile.mailServer()).isNull();
             profile.images().values().forEach(image -> assertThat(image.isLink()).isTrue());
             assertThat(profile.page().handle()).matches(QbSponsorPages.HANDLE_PATTERN);
-            assertThat(profile.page().website()).matches(QbSponsorPages.WEBSITE_PATTERN);
+            if (profile.page().website() != null) {
+                assertThat(profile.page().website()).matches(QbSponsorPages.WEBSITE_PATTERN);
+            }
             for (ProfilePackage.Product product : profile.products()) {
                 assertThat(QbAccounts.CURRENCIES).contains(product.currency());
                 assertThat(product.price().scale()).isLessThanOrEqualTo(QbSponsorProducts.scaleOf(product.currency()));
@@ -68,13 +70,50 @@ class ProfilePackagePromptsTest {
                 .allMatch(s -> s.length() <= QbSponsorPages.HEADLINE_LENGTH);
             assertThat(profile.basics().company().length()).isLessThanOrEqualTo(AccountLimits.COMPANY_LENGTH);
         }
-        // The two examples teach both shapes: one language without products, three languages with them.
+        // The examples teach the shapes: one language without products, no website, three languages with products.
         Map<String, Object> first = JsonMapper.builder().build().readValue(examples.get(0), Map.class);
-        Map<String, Object> second = JsonMapper.builder().build().readValue(examples.get(1), Map.class);
+        Map<String, Object> second = JsonMapper.builder().build().readValue(examples.get(2), Map.class);
         assertThat(ProfilePackage.read(first).profile().languages()).hasSize(1);
         assertThat(ProfilePackage.read(first).profile().products()).isEmpty();
+        assertThat(ProfilePackage.read(JsonMapper.builder().build().readValue(examples.get(1), Map.class)).profile()
+            .page().website()).isNull();
         assertThat(ProfilePackage.read(second).profile().languages()).containsExactly("zh", "ja", "en");
         assertThat(ProfilePackage.read(second).profile().products()).isNotEmpty();
+    }
+
+    /**
+     * The main prompt is there in the three interface languages, and each states every length of the code, in the
+     * order of its rules, besides the format, the handle's length, the currencies and the kinds of image.
+     */
+    @Test
+    void thePromptInEachLanguageStatesTheCodesRules() throws IOException {
+        List<String> prompts = new ArrayList<>();
+        Matcher blocks = Pattern.compile("(?m)^````text\\n(.*?)^````", Pattern.DOTALL).matcher(document());
+        while (blocks.find()) {
+            prompts.add(blocks.group(1));
+        }
+        assertThat(prompts).as("the main and the fixing prompt in zh, ja, en").hasSize(6);
+        List<Pattern> lengths = List.of(Pattern.compile("≤ (\\d+) 字"), Pattern.compile("(\\d+) 文字以内"),
+            Pattern.compile("at most (\\d+) characters"));
+        for (int i = 0; i < lengths.size(); i++) {
+            String prompt = prompts.get(i);
+            List<Integer> stated = lengths.get(i).matcher(prompt).results().map(m -> Integer.valueOf(m.group(1)))
+                .toList();
+            assertThat(stated).as("the lengths of " + lengths.get(i)).containsExactly(
+                AccountLimits.DISPLAY_NAME_LENGTH, AccountLimits.COMPANY_LENGTH, AccountLimits.INTRO_LENGTH,
+                QbSponsorPages.HEADLINE_LENGTH, QbSponsorPages.WEBSITE_LENGTH, QbSponsorProducts.NAME_LENGTH,
+                QbSponsorProducts.DESCRIPTION_LENGTH, QbSponsorProducts.SHOP_URL_LENGTH,
+                QbSponsorProducts.CODE_LENGTH);
+            // The images' kinds and sizes against the policies: ProfileImportIT.
+            assertThat(prompt).contains("{\"format\": \"" + ProfilePackage.FORMAT + "\", \"schema\": "
+                + ProfilePackage.SCHEMA + ", \"languages\": [").contains("JPEG", "PNG", "2 MB", "5 MB")
+                .containsPattern("3( to |–|〜)30 (个字符|字|long)");
+            assertThat(prompt.replace(", ", "、")).contains(String.join("、", QbAccounts.CURRENCIES));
+            for (String key : List.of("contactName", "company", "intro", "avatar", "handle", "headline", "website",
+                "cover", "name", "description", "price", "currency", "shopUrl", "code", "image")) {
+                assertThat(prompt).as("rule of " + key).contains("\"" + key + "\"");
+            }
+        }
     }
 
     @Test

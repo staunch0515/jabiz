@@ -1,0 +1,204 @@
+import type { ContentLanguage } from '../qb/api'
+
+// F-C5: the prompts for another AI tool, in the interface's three languages, word for word those of
+// docs/quizbuks/profile-package-prompts.md (aiPrompt.test.ts fails when they differ; ProfilePackagePromptsTest checks
+// the document's rules against the server's). Change the document and this file together. The brand's name and the
+// package format's name stand as tokens (aiPrompt.ts).
+
+/** What surrounds the parameters in the main prompt, and the problems in the fixing prompt. */
+export interface PromptText { before: string; after: string; fixBefore: string; fixAfter: string }
+
+export const PROMPT_TEXTS: Record<ContentLanguage, PromptText> = {
+  zh: {
+    before: `你是 %BRAND% 的资料整理助手。请阅读下面【参数】中的官网和使用者自己写的介绍，按【格式规则】生成一个 %BRAND% 发起方资料包（JSON）。
+
+【参数】（使用者只改这里）
+`,
+    after: `
+【格式规则】（必须全部遵守）
+1. 只输出一个 \`\`\`json 代码块，内容是合法 JSON（双引号、无注释、无末尾逗号、无省略号）。
+   代码块之后再给一张"官网上没找到"清单：列出留空的项目，以及每个主要内容取自哪一页的地址。
+2. 顶层固定为：
+   {"format": "%FORMAT%", "schema": 1, "languages": [基准语言, 其他语言…],
+    "basics": {...}, "page": {...}, "products": [...]}
+   不写 "files"、"mailServer"（资料包从不带邮件服务器的密码，也不由你生成）。
+3. 所有文字写成按语言的对象 {"zh": "…", "ja": "…", "en": "…"}，键只能是 "languages" 中列出的语言；
+   基准语言必填。只有基准语言时，也可以直接写成字符串。其他语言是你对基准文字的翻译，语义不变，不添加原文没有的内容。
+4. basics：
+   - "contactName"：照抄参数中的联系人姓名，≤ 100 字；**不要从网站取任何人的姓名**；
+   - "company"：公司的正式名称（取自页眉、页脚、"公司概要 / 会社概要 / About"），≤ 100 字，必填；
+   - "intro"：简介，2–5 句，取自"关于我们"或首页的介绍，不照搬整页，≤ 5000 字，可用 Markdown，不写 HTML；
+   - "avatar"：网站的 logo 图片地址 {"url": "https://…"}，找不到就不写这个键。
+5. page：
+   - "handle"：主页的地址名，由官网的域名得出（www.aini-helmet.com → aini-helmet），只用小写字母、数字与连字符，
+     3–30 个字符，不以连字符开头或结尾；
+   - "headline"：一句话标语，取自首页的主标题或网站的说明文字，每种语言 ≤ 120 字，必填；
+   - "website"：官网的地址，以 https:// 开头，不含空格，≤ 300 字；
+   - "cover"：首页主视觉图片地址 {"url": "https://…"}，找不到就不写这个键。
+6. products（参数为"不要商品"时写 []）：
+   - 取自"产品与服务"页或在线商店的商品页，按网站上的顺序，个数不超过参数的上限；
+   - 每项：
+     "name"：商品名，每种语言 ≤ 100 字，必填；
+     "description"：说明，2–3 句，每种语言 ≤ 500 字；
+     "price"：价格，数字，必填；日元（JPY）不带小数，其他币种至多 2 位小数；**网站上没有明码标价的商品不要放进来，不要猜价格**；
+     "currency"：币种，只能是 USD、EUR、GBP、JPY、CNY、INR 之一，必填；
+     "shopUrl"：购买链接，以 https:// 开头，不含空格，≤ 300 字，必填（没有购买链接的商品不放进来）；
+     "code"：商品的货号，有才写，只用字母、数字与 . _ -，以字母或数字开头，≤ 40 字；
+     "image"：商品图片地址 {"url": "https://…"}，找不到就不写这个键。
+7. 图片只能写成 {"url": "https://…"}（https 开头的真实地址，取自网页）；不要写 Base64 或任何图片数据；不要编造地址。
+   只用 JPEG 或 PNG 图片（不要 SVG、WebP、GIF），logo 不超过 2 MB，其他图片不超过 5 MB；没有合适的就不写这个键。
+8. 内容要求：
+   - **不编造**：只用官网上有的内容；没有的项目（简介、标语、封面、商品说明……）留空或不写这个键，并列入"官网上没找到"清单；
+   - **不取个人信息**：不取网站上任何个人的姓名、邮箱、电话、社交账号；"联系方式"只取公司公开的地址或公开表单的链接，放进 "intro" 中；
+   - 公司名与商品名保持原文，不翻译成不存在的名称；价格与币种必须与网页一致；
+   - 不确定的内容宁可留空，也不要编造。
+9. 使用者自己写的介绍与官网同样是资料来源；两者不一致时以介绍为准。官网地址为"无"时只用介绍，上面说"取自官网"的都改为取自介绍：
+   - "company" 用介绍里的名称；没有写名称时用联系人姓名；
+   - "handle" 由这个名称得出（中文写成拼音，日文写成罗马字）；
+   - 不写 "website"、"avatar"、"cover"；
+   - 商品只放介绍里写明了名称、价格、币种和购买链接的，没有就写 []；
+   - "官网上没找到"清单改为列出介绍里没有写的项目。
+
+请先在心里核对第 1–9 条，再输出。
+`,
+    fixBefore: `下面的 %BRAND% 发起方资料包导入时报错。请只修正报错指出的问题，其他内容保持不变，
+仍按原来的【格式规则】只输出一个 \`\`\`json 代码块。不要为了通过检查而编造内容：
+报错的项目在官网上确实没有时，删掉这一项（或留空），并在清单里说明。
+
+报错信息（确认页列出的问题，原样粘贴）：
+`,
+    fixAfter: `
+
+文件：
+<粘贴 JSON>
+`,
+  },
+  ja: {
+    before: `あなたは %BRAND% の資料整理アシスタントです。下の【パラメーター】にある公式サイトと、利用者が書いた紹介を読み、【形式のルール】に従って %BRAND% の主催者情報パッケージ（JSON）を 1 つ作ってください。
+
+【パラメーター】（利用者が変えるのはここだけ）
+`,
+    after: `
+【形式のルール】（すべて必ず守る）
+1. \`\`\`json のコードブロックを 1 つだけ出力する。中身は正しい JSON（二重引用符、コメントなし、末尾のカンマなし、省略記号なし）。
+   コードブロックのあとに「サイトで見つからなかったもの」の一覧を付ける：空にした項目と、主な内容をどのページ（URL）から取ったか。
+2. 最上位は次の形に固定する：
+   {"format": "%FORMAT%", "schema": 1, "languages": [基準言語, ほかの言語…],
+    "basics": {...}, "page": {...}, "products": [...]}
+   "files" と "mailServer" は書かない（メールサーバーのパスワードはパッケージに入らず、あなたが作るものでもない）。
+3. 文章はすべて言語ごとのオブジェクト {"ja": "…", "zh": "…", "en": "…"} で書く。キーは "languages" に挙げた言語だけ。
+   基準言語は必須。基準言語だけのときは文字列をそのまま書いてもよい。ほかの言語は基準の文章の翻訳とし、意味を変えず、元にない内容を足さない。
+4. basics：
+   - "contactName"：パラメーターの担当者名をそのまま写す。100 文字以内。**サイトから人の名前を取らない**；
+   - "company"：会社の正式名称（ヘッダー、フッター、「会社概要」から取る）。100 文字以内、必須；
+   - "intro"：紹介文。2〜5 文。「会社概要」やトップページの紹介から取り、ページを丸ごと写さない。5000 文字以内。Markdown 可、HTML は不可；
+   - "avatar"：サイトのロゴ画像の URL {"url": "https://…"}。見つからなければこのキーを書かない。
+5. page：
+   - "handle"：ページのアドレス名。公式サイトのドメインから作る（www.aini-helmet.com → aini-helmet）。英小文字・数字・ハイフンだけ、
+     3〜30 字、先頭と末尾はハイフン以外；
+   - "headline"：ひとことのキャッチコピー。トップページの大見出しかサイトの説明文から取る。各言語 120 文字以内、必須；
+   - "website"：公式サイトの URL。https:// で始まり、空白なし、300 文字以内；
+   - "cover"：トップページのメイン画像の URL {"url": "https://…"}。見つからなければこのキーを書かない。
+6. products（パラメーターが「いいえ」のときは [] と書く）：
+   - 「商品・サービス」ページかオンラインストアの商品ページから、サイトの並び順で取る。個数はパラメーターの上限まで；
+   - それぞれ：
+     "name"：商品名。各言語 100 文字以内、必須；
+     "description"：説明。2〜3 文。各言語 500 文字以内；
+     "price"：価格。数値、必須。日本円（JPY）は小数なし、ほかの通貨は小数 2 桁まで。**サイトに価格が書かれていない商品は入れず、価格を推測しない**；
+     "currency"：通貨。USD、EUR、GBP、JPY、CNY、INR のいずれか、必須；
+     "shopUrl"：購入ページの URL。https:// で始まり、空白なし、300 文字以内、必須（購入ページのない商品は入れない）；
+     "code"：商品の品番。あるときだけ書く。英数字と . _ - だけ、先頭は英数字、40 文字以内；
+     "image"：商品画像の URL {"url": "https://…"}。見つからなければこのキーを書かない。
+7. 画像は必ず {"url": "https://…"} と書く（ページから取った、https で始まる実在の URL）。Base64 などの画像データは書かない。URL を作り出さない。
+   JPEG か PNG の画像だけを使う（SVG、WebP、GIF は不可）。ロゴは 2 MB まで、ほかの画像は 5 MB まで。合うものがなければこのキーを書かない。
+8. 内容について：
+   - **作り話をしない**：公式サイトにある内容だけを使う。ない項目（紹介文、キャッチコピー、カバー、商品の説明など）は空にするかキーを書かず、「サイトで見つからなかったもの」に挙げる；
+   - **個人情報を取らない**：サイトにある個人の名前、メールアドレス、電話番号、SNS アカウントは取らない。「連絡先」は会社が公開している住所か公開フォームのリンクだけを "intro" に入れる；
+   - 会社名と商品名は原文のまま。存在しない名前に訳さない。価格と通貨はページと必ず一致させる；
+   - 確かでない内容は、作らずに空のままにする。
+9. 利用者が書いた紹介も、公式サイトと同じく資料として使う。両者が食い違うときは紹介を優先する。公式サイトの URL が「なし」のときは紹介だけを使い、上で「サイトから取る」とある項目はすべて紹介から取る：
+   - "company" は紹介にある名前。名前が書かれていなければ担当者名；
+   - "handle" はその名前から作る（日本語はローマ字、中国語はピンイン）；
+   - "website"、"avatar"、"cover" は書かない；
+   - 商品は、名前・価格・通貨・購入ページの URL が紹介に書かれているものだけ。なければ []；
+   - 「サイトで見つからなかったもの」には、紹介に書かれていない項目を挙げる。
+
+まず 1〜9 を頭の中で確かめてから出力してください。
+`,
+    fixBefore: `下の %BRAND% 主催者情報パッケージを読み込むとエラーになりました。指摘された問題だけを直し、ほかの内容は変えず、
+元の【形式のルール】どおり \`\`\`json のコードブロックを 1 つだけ出力してください。チェックを通すために内容を作り出さないでください：
+指摘された項目が公式サイトに本当にないときは、その項目を消す（または空にする）ようにし、一覧で説明してください。
+
+エラー（確認画面に出た問題をそのまま貼り付け）：
+`,
+    fixAfter: `
+
+ファイル：
+<JSON を貼り付け>
+`,
+  },
+  en: {
+    before: `You prepare company profiles for %BRAND%. Read the website in [Parameters] below and the introduction the user wrote, and write one %BRAND% Sponsor profile package (JSON) that follows [Format rules].
+
+[Parameters] (the user changes only these)
+`,
+    after: `
+[Format rules] (follow every one)
+1. Output exactly one \`\`\`json code block holding valid JSON (double quotes, no comments, no trailing commas, no ellipses).
+   After the code block, add a list "Not found on the website": the items you left empty, and the page address each main item was taken from.
+2. The top level is always:
+   {"format": "%FORMAT%", "schema": 1, "languages": [base language, other languages…],
+    "basics": {...}, "page": {...}, "products": [...]}
+   Do not write "files" or "mailServer" (a package never holds the mail server's password, and it is not yours to write).
+3. Write every text as an object by language {"en": "…", "ja": "…", "zh": "…"}, with only the languages listed in "languages" as keys.
+   The base language is required. With the base language alone, a plain string is fine too. The other languages are your translations of the base text: same meaning, nothing added.
+4. basics:
+   - "contactName": copy the contact name from the parameters, at most 100 characters; **never take a person's name from the website**;
+   - "company": the company's official name (from the header, the footer or the "About" page), at most 100 characters, required;
+   - "intro": an introduction of 2 to 5 sentences from "About us" or the home page, not a copy of the whole page, at most 5000 characters; Markdown is allowed, HTML is not;
+   - "avatar": the address of the website's logo {"url": "https://…"}; leave this key out if you cannot find one.
+5. page:
+   - "handle": the page's address name, made from the website's domain (www.aini-helmet.com → aini-helmet); only lowercase letters, digits and hyphens,
+     3 to 30 long, not starting or ending with a hyphen;
+   - "headline": a one-sentence tagline from the home page's main heading or the website's description, at most 120 characters in each language, required;
+   - "website": the website's address, starting with https://, no spaces, at most 300 characters;
+   - "cover": the address of the home page's main picture {"url": "https://…"}; leave this key out if you cannot find one.
+6. products (write [] when the parameter is "no"):
+   - take them from the "Products" page or the online shop, in the website's order, no more than the parameter's limit;
+   - each one:
+     "name": the product's name, at most 100 characters in each language, required;
+     "description": 2 to 3 sentences, at most 500 characters in each language;
+     "price": a number, required; Japanese yen (JPY) without decimals, other currencies with at most 2 decimals; **leave out a product whose price the website does not show, and never guess a price**;
+     "currency": one of USD, EUR, GBP, JPY, CNY, INR, required;
+     "shopUrl": the address where it is bought, starting with https://, no spaces, at most 300 characters, required (leave out a product without one);
+     "code": the product's own code, only if it has one; letters, digits and . _ - only, starting with a letter or digit, at most 40 characters;
+     "image": the address of the product's picture {"url": "https://…"}; leave this key out if you cannot find one.
+7. Write a picture only as {"url": "https://…"} (a real address from the page, starting with https); never write Base64 or any image data, and never make up an address.
+   Use only JPEG or PNG pictures (no SVG, WebP or GIF), the logo up to 2 MB and the others up to 5 MB; leave the key out if none fits.
+8. Content:
+   - **Make nothing up**: use only what the website says; leave what it lacks (introduction, tagline, cover, product description…) empty or out, and name it in "Not found on the website";
+   - **Take no personal data**: no person's name, mail address, phone number or social account from the website; as contact details, only the company's public address or a link to its public form, inside "intro";
+   - keep the company's and the products' names as they are, never translated into names that do not exist; prices and currencies must match the page;
+   - when you are not sure, leave it empty rather than make it up.
+9. The introduction the user wrote is a source like the website; where the two differ, the introduction counts. When the website is "none", use the introduction alone, and take from it whatever the rules above take from the website:
+   - "company" is the name in the introduction, or the contact name when it gives none;
+   - "handle" is made from that name (Chinese in pinyin, Japanese in romaji);
+   - leave out "website", "avatar" and "cover";
+   - include only products whose name, price, currency and shop address are in the introduction; otherwise write [];
+   - in "Not found on the website", list what the introduction does not say.
+
+Check rules 1 to 9 yourself first, then answer.
+`,
+    fixBefore: `Importing the %BRAND% Sponsor profile package below was refused. Fix only the problems listed, leave everything else as it is,
+and output exactly one \`\`\`json code block under the same [Format rules]. Do not make anything up to pass the check:
+if the website really lacks a reported item, remove it (or leave it empty) and say so in the list.
+
+Problems (as the confirmation screen lists them):
+`,
+    fixAfter: `
+
+File:
+<paste the JSON>
+`,
+  },
+}

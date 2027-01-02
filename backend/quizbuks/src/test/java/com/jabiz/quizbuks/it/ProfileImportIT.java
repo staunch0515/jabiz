@@ -1,5 +1,7 @@
 package com.jabiz.quizbuks.it;
 
+import com.jabiz.file.FilePolicy;
+import com.jabiz.file.MediaTypes;
 import com.jabiz.quizbuks.identity.AccountCodes;
 import com.jabiz.quizbuks.identity.QbAccounts;
 import com.jabiz.quizbuks.page.ProfilePackage;
@@ -9,7 +11,12 @@ import com.jabiz.quizbuks.page.SponsorPageProcesses;
 import com.jabiz.quizbuks.page.SponsorProductProcesses;
 import com.jabiz.runtime.test.FileSamples;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,6 +31,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * imported, the mail server's password typed in, and never a review changed.
  */
 class ProfileImportIT extends PlayItSupport {
+
+    @Autowired
+    private List<FilePolicy> policies;
 
     private static String newHandle() {
         return "q100-" + UUID.randomUUID().toString().substring(0, 8);
@@ -81,6 +91,59 @@ class ProfileImportIT extends PlayItSupport {
     private static List<Map<String, Object>> products(String userId) {
         return query("SELECT product_id, name, translations, image, status FROM qb_sponsor_product "
             + "WHERE user_id = ? ORDER BY seq", userId);
+    }
+
+    /** F-C5: the document's example of a sponsor without a website (a person, from their own words) is imported too. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void thePromptsExampleWithoutAWebsiteIsImported() throws IOException {
+        String text = Files.readString(Path.of("../../docs/quizbuks/profile-package-prompts.md"));
+        String example = text.substring(text.indexOf("```json\n{", text.indexOf("### 3.2 ")) + 8);
+        Map<String, Object> document = JsonMapper.builder().build()
+            .readValue(example.substring(0, example.indexOf("\n```")), Map.class);
+        String handle = newHandle();
+        ((Map<String, Object>) document.get("page")).put("handle", handle);
+        String token = sponsorToken(newSponsor(unique("s-fc5-own")));
+        run(ProfileTransferProcesses.IMPORT, token, body("document", document));
+        assertThat(query("SELECT headline, website FROM qb_sponsor_page WHERE handle = ?", handle)).singleElement()
+            .satisfies(page -> assertThat(page).containsEntry("headline", "每周五分钟，记住一句中文")
+                .containsEntry("website", null));
+    }
+
+    /**
+     * F-C5: a file an AI writes by the prompt (docs/quizbuks/profile-package-prompts.md, its example in three languages
+     * with products and linked images) is imported as it is; and the images the prompt allows are those the policies take.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void thePromptsExampleIsImported() throws IOException {
+        String text = Files.readString(Path.of("../../docs/quizbuks/profile-package-prompts.md"));
+        String example = text.substring(text.lastIndexOf("```json\n{") + 8);
+        Map<String, Object> document = JsonMapper.builder().build()
+            .readValue(example.substring(0, example.indexOf("\n```")), Map.class);
+        String handle = newHandle();
+        ((Map<String, Object>) document.get("page")).put("handle", handle);
+        String sponsor = newSponsor(unique("s-fc5-prompt"));
+        String token = sponsorToken(sponsor);
+
+        Map<String, Object> plan = plan(run(ProfileTransferProcesses.CHECK, token, body("document", document)));
+        assertThat(plan).containsEntry("basics", "SAVE").containsEntry("page", "SAVE")
+            .containsEntry("added", List.of("城市通勤头盔", "儿童骑行头盔"));
+        assertThat((List<Map<String, Object>>) plan.get("links")).extracting(link -> link.get("path"))
+            .containsExactly("basics.avatar", "page.cover", "products[0].image");
+        run(ProfileTransferProcesses.IMPORT, token, body("document", document));
+        assertThat(query("SELECT headline, language FROM qb_sponsor_page WHERE handle = ?", handle)).singleElement()
+            .satisfies(page -> assertThat(page).containsEntry("headline", "每一次出行，都戴得安心")
+                .containsEntry("language", "zh"));
+        assertThat(products(sponsor)).extracting(product -> product.get("name"))
+            .containsExactly("城市通勤头盔", "儿童骑行头盔");
+
+        assertThat(policies.stream().filter(policy -> policy.name().equals(QbAccounts.AVATAR_POLICY)
+            || policy.name().equals(QbSponsorPages.IMAGE_POLICY)).toList())
+            .allSatisfy(policy -> assertThat(policy.allowed())
+                .containsExactlyInAnyOrder(MediaTypes.JPEG, MediaTypes.PNG))
+            .extracting(policy -> policy.name() + "=" + policy.maxBytes() / FilePolicy.MB)
+            .containsExactlyInAnyOrder(QbAccounts.AVATAR_POLICY + "=2", QbSponsorPages.IMAGE_POLICY + "=5");
     }
 
     @Test
