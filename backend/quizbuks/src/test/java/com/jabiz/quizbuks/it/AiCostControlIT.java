@@ -76,7 +76,7 @@ class AiCostControlIT extends AiItSupport {
         String sponsor = newSponsor("ai-timeout-" + UUID.randomUUID());
         String token = sponsorFull(sponsor);
         List<String> quiz = quizWithArticle(token, title(), "Material for a slow provider.");
-        // The provider answers after the client stopped waiting (quizbuks.ai.request-timeout is 2 s here), three times.
+        // The provider answers after the client stopped waiting (quizbuks.ai.request-timeout is 4 s here), three times.
         for (int i = 0; i < AiQuestionsJob.ATTEMPTS; i++) {
             CLAUDE.script(MESSAGES, answer("claude-opus-5-5", "end_turn", questions(1), 100, 100)
                 .after(Duration.ofSeconds(5)));

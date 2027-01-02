@@ -69,8 +69,9 @@ abstract class AiItSupport extends LegalItSupport {
             "QB_SITE_PROFILE_QUOTE", "QB_AI_CREDIT_STANDING")) {
             registry.add("jabiz.process.rate-limits[" + quote + "].per-user", () -> "10000");
         }
-        // A provider that does not answer is found out in two seconds, not the two minutes of production.
-        registry.add("quizbuks.ai.request-timeout", () -> "PT2S");
+        // A provider that does not answer is found out in four seconds, not the two minutes of production;
+        // two were too few for an answering one on a busy CI machine (the attempt then waited for a retry).
+        registry.add("quizbuks.ai.request-timeout", () -> "PT4S");
         registry.add("quizbuks.ai.pdf.max-pages", () -> String.valueOf(TEST_PDF_MAX_PAGES));
         registry.add("quizbuks.ai.pdf.max-bytes", () -> String.valueOf(TEST_PDF_MAX_BYTES));
     }
