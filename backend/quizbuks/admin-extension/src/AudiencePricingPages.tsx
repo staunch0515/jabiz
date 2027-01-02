@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import {
   ApiError,
   Button,
@@ -26,6 +28,7 @@ import {
 } from '@jabiz/admin'
 import {
   AUDIENCE_PRICING_KEY,
+  readConditions,
   readOwnPriceList,
   readPriceLists,
   readRules,
@@ -33,20 +36,24 @@ import {
   savePriceList,
   saveRules,
   type AudienceRule,
+  type Condition,
+  type Definition,
   type PriceList,
   type PricesInput,
 } from './audience-pricing-api'
 import { LoadFailed, Section } from './components'
-import { when } from './hooks'
-import { AUDIENCE_RULE_KEYS } from './ids'
+import { textIn, when } from './hooks'
+import { PATH } from './ids'
 
 /*
  * The audience rules as a product line and their prices (Q47c, docs/quizbuks/plans/Q47c-audience-billing.md). The
- * pages only send what is typed; the server checks the keys, the amounts and who may save (an operator's lead).
+ * pages only send what is typed; the server checks the conditions, the amounts and who may save (an operator's lead).
  */
 
 const REASON_MAX = 500
 const PRICE_MAX = 9_999_999
+/** Who wrote the conditions the system starts with (V192). */
+const SETUP = 'qb-setup'
 const problemOf = (e: unknown) => (e instanceof ApiError ? e.display : String(e))
 
 /** A whole amount as typed, or null when it is not one the server takes. */
@@ -57,18 +64,33 @@ function amountOf(text: string): number | null {
   return value <= PRICE_MAX ? value : null
 }
 
+/** Whether a daily price is neither left open (not priced: it costs nothing) nor an amount. */
+const badPrice = (text: string) => text.trim() !== '' && amountOf(text) === null
+
 function useRuleName() {
-  const { t } = useTranslation(EXTENSION_NAMESPACE)
-  return (key: string) => t(`audiencePricing.names.${key}`, { defaultValue: key })
+  const { i18n } = useTranslation(EXTENSION_NAMESPACE)
+  return ({ definition }: { definition: Definition }) => textIn(definition.adminName ?? definition.name, i18n.language)
 }
 
-/** Headquarters: which rules sponsors may use, which are charged for, and their order (`QB_AUDIENCE_RULES_SET`). */
+/** Where a condition's content comes from, and how many values its sponsor fills in. */
+function useSourceText() {
+  const { t } = useTranslation(EXTENSION_NAMESPACE)
+  return ({ definition }: { definition: Definition }) => {
+    const source = t(`audiencePricing.sources.${definition.source}`)
+    const params = definition.params?.length
+    return params ? `${source} · ${t('audiencePricing.params', { count: params })}` : source
+  }
+}
+
+/** Headquarters: every condition, which sponsors may use, which are charged for, and their order (`QB_AUDIENCE_RULES_SET`). */
 export function AudienceRulesPage() {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
   const rules = useQuery({ queryKey: [...AUDIENCE_PRICING_KEY, 'rules'], queryFn: readRules })
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t('audiencePricing.rulesTitle')} description={t('audiencePricing.rulesDescription')} />
+      <PageHeader title={t('audiencePricing.rulesTitle')} description={t('audiencePricing.rulesDescription')}
+        primaryAction={{ label: t('audiencePricing.addCondition'), icon: Plus,
+          renderLink: (props) => <Link to={PATH.audienceCondition('new')} {...props} /> }} />
       {rules.isError
         ? <LoadFailed error={rules.error} onRetry={() => void rules.refetch()} />
         : rules.data
@@ -81,6 +103,7 @@ export function AudienceRulesPage() {
 function RulesForm({ rules }: { rules: AudienceRule[] }) {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
   const name = useRuleName()
+  const source = useSourceText()
   const id = useId()
   const queryClient = useQueryClient()
   const [rows, setRows] = useState(rules.map((rule) => ({ ...rule, order: String(rule.sortOrder) })))
@@ -111,35 +134,46 @@ function RulesForm({ rules }: { rules: AudienceRule[] }) {
         <TableHeader>
           <TableRow>
             <TableHead>{t('audiencePricing.rule')}</TableHead>
+            <TableHead>{t('audiencePricing.source')}</TableHead>
             <TableHead>{t('audiencePricing.enabled')}</TableHead>
             <TableHead>{t('audiencePricing.billable')}</TableHead>
             <TableHead>{t('audiencePricing.sortOrder')}</TableHead>
             <TableHead>{t('audiencePricing.updated')}</TableHead>
+            <TableHead><span className="sr-only">{t('audiencePricing.edit')}</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rows.map((row) => (
             <TableRow key={row.ruleKey} data-testid="audience-rule-row" data-rule={row.ruleKey}>
-              <TableCell className="font-medium">{name(row.ruleKey)}</TableCell>
+              <TableCell className="font-medium">{name(row)}</TableCell>
+              <TableCell className="text-muted-foreground">{source(row)}</TableCell>
               <TableCell>
-                <Switch checked={row.enabled} aria-label={`${name(row.ruleKey)}: ${t('audiencePricing.enabled')}`}
+                <Switch checked={row.enabled} aria-label={`${name(row)}: ${t('audiencePricing.enabled')}`}
                   data-testid="audience-rule-enabled" onCheckedChange={(on) => put(row.ruleKey, { enabled: on })} />
               </TableCell>
               <TableCell>
-                <Switch checked={row.billable} aria-label={`${name(row.ruleKey)}: ${t('audiencePricing.billable')}`}
+                <Switch checked={row.billable} aria-label={`${name(row)}: ${t('audiencePricing.billable')}`}
                   data-testid="audience-rule-billable" onCheckedChange={(on) => put(row.ruleKey, { billable: on })} />
               </TableCell>
               <TableCell>
                 <Input id={`${id}-${row.ruleKey}-order`} inputMode="numeric" maxLength={6} className="w-20"
-                  aria-label={`${name(row.ruleKey)}: ${t('audiencePricing.sortOrder')}`}
+                  aria-label={`${name(row)}: ${t('audiencePricing.sortOrder')}`}
                   aria-invalid={!/^\d{1,6}$/.test(row.order.trim()) || undefined}
                   value={row.order} data-testid="audience-rule-order"
                   onChange={(event) => put(row.ruleKey, { order: event.target.value })} />
               </TableCell>
               <TableCell className="text-muted-foreground text-sm">
-                {row.updatedAt
+                {row.updatedAt && row.updatedBy !== SETUP
                   ? <>{when(row.updatedAt)} · {row.updatedBy && <UserName id={row.updatedBy} />}</>
                   : t('audiencePricing.neverChanged')}
+              </TableCell>
+              <TableCell>
+                {row.definition.source === 'ANSWER' && (
+                  <Button asChild variant="link" size="sm">
+                    <Link to={PATH.audienceCondition(row.ruleKey)} data-testid="audience-condition-edit"
+                      aria-label={`${t('audiencePricing.edit')}: ${name(row)}`}>{t('audiencePricing.edit')}</Link>
+                  </Button>
+                )}
               </TableCell>
             </TableRow>
           ))}
@@ -155,8 +189,9 @@ function RulesForm({ rules }: { rules: AudienceRule[] }) {
 }
 
 /** One owner's list as a form: the least fee, a daily price per rule, and the reason for the change. */
-function PriceListForm({ list, onSave, testId }: {
+function PriceListForm({ list, conditions, onSave, testId }: {
   list: PriceList | null
+  conditions: Condition[]
   onSave: (input: PricesInput) => Promise<unknown>
   testId: string
 }) {
@@ -165,12 +200,12 @@ function PriceListForm({ list, onSave, testId }: {
   const id = useId()
   const queryClient = useQueryClient()
   const [minimum, setMinimum] = useState(String(list?.minimumFee ?? 0))
-  const [prices, setPrices] = useState<Record<string, string>>(Object.fromEntries(AUDIENCE_RULE_KEYS.map((key) =>
-    [key, String(list?.dailyPrices[key] ?? 0)])))
+  const [prices, setPrices] = useState<Record<string, string>>(Object.fromEntries(conditions.map((c) =>
+    [c.ruleKey, String(list?.dailyPrices[c.ruleKey] ?? '')])))
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const bad = amountOf(minimum) === null || AUDIENCE_RULE_KEYS.some((key) => amountOf(prices[key] ?? '') === null)
+  const bad = amountOf(minimum) === null || Object.values(prices).some(badPrice)
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (busy || bad || !reason.trim()) return
@@ -178,7 +213,8 @@ function PriceListForm({ list, onSave, testId }: {
     setProblem(null)
     try {
       await onSave({ minimumFee: amountOf(minimum)!, reason: reason.trim(),
-        prices: AUDIENCE_RULE_KEYS.map((ruleKey) => ({ ruleKey, dailyPrice: amountOf(prices[ruleKey] ?? '')! })) })
+        prices: conditions.filter((c) => prices[c.ruleKey]?.trim()).map((c) => ({ ruleKey: c.ruleKey,
+          dailyPrice: amountOf(prices[c.ruleKey]!)! })) })
       notify.success(t('audiencePricing.pricesSaved'))
       setReason('')
       await queryClient.invalidateQueries({ queryKey: AUDIENCE_PRICING_KEY })
@@ -203,15 +239,19 @@ function PriceListForm({ list, onSave, testId }: {
           data-testid="price-list-minimum" onChange={(event) => setMinimum(event.target.value)} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {AUDIENCE_RULE_KEYS.map((key) => (
-          <div key={key} className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-${key}`}>{t('audiencePricing.dailyPrice')}: {name(key)}</Label>
+        {conditions.map((condition) => {
+          const key = condition.ruleKey
+          return (
+          <div key={key} className="flex flex-col justify-end gap-2">
+            <Label htmlFor={`${id}-${key}`}>{t('audiencePricing.dailyPrice')}: {name(condition)}</Label>
             <Input id={`${id}-${key}`} inputMode="numeric" maxLength={9} value={prices[key] ?? ''}
-              aria-invalid={amountOf(prices[key] ?? '') === null || undefined} aria-describedby={`${id}-hint`}
+              placeholder={t('audiencePricing.unpriced')}
+              aria-invalid={badPrice(prices[key] ?? '') || undefined} aria-describedby={`${id}-hint`}
               data-testid="price-list-price" data-rule={key}
               onChange={(event) => setPrices((current) => ({ ...current, [key]: event.target.value }))} />
           </div>
-        ))}
+          )
+        })}
       </div>
       <p id={`${id}-hint`} className="text-muted-foreground text-xs">{t('audiencePricing.priceInvalid')}</p>
       <div className="flex flex-col gap-2">
@@ -235,6 +275,7 @@ export function AudiencePricesPage() {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
   const id = useId()
   const lists = useQuery({ queryKey: [...AUDIENCE_PRICING_KEY, 'lists'], queryFn: readPriceLists })
+  const conditions = useQuery({ queryKey: [...AUDIENCE_PRICING_KEY, 'conditions'], queryFn: () => readConditions(false) })
   const [owner, setOwner] = useState<string>('')
   const [typed, setTyped] = useState('')
   const known = lists.data ?? []
@@ -245,9 +286,10 @@ export function AudiencePricesPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t('audiencePricing.pricesTitle')} description={t('audiencePricing.pricesDescription')} />
-      {lists.isError
-        ? <LoadFailed error={lists.error} onRetry={() => void lists.refetch()} />
-        : !lists.data
+      {lists.isError || conditions.isError
+        ? <LoadFailed error={lists.error ?? conditions.error}
+            onRetry={() => { void lists.refetch(); void conditions.refetch() }} />
+        : !lists.data || !conditions.data
           ? <p className="text-muted-foreground text-sm">{t('audiencePricing.loading')}</p>
           : (
             <>
@@ -283,7 +325,8 @@ export function AudiencePricesPage() {
                         {t('audiencePricing.noList')}
                       </p>
                     )}
-                    <PriceListForm key={`${chosen}-${list?.updatedAt ?? ''}`} list={list} testId="price-list-form"
+                    <PriceListForm key={`${chosen}-${list?.updatedAt ?? ''}`} list={list}
+                      conditions={conditions.data} testId="price-list-form"
                       onSave={(input) => savePriceList(chosen, input)} />
                   </Section>
                 )
@@ -298,12 +341,14 @@ export function AudiencePricesPage() {
 export function OperatorAudiencePricesPage() {
   const { t } = useTranslation(EXTENSION_NAMESPACE)
   const list = useQuery({ queryKey: [...AUDIENCE_PRICING_KEY, 'own'], queryFn: readOwnPriceList })
+  const conditions = useQuery({ queryKey: [...AUDIENCE_PRICING_KEY, 'own-conditions'], queryFn: () => readConditions(true) })
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t('audiencePricing.pricesTitle')} description={t('audiencePricing.ownPricesDescription')} />
-      {list.isError
-        ? <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
-        : list.isPending
+      {list.isError || conditions.isError
+        ? <LoadFailed error={list.error ?? conditions.error}
+            onRetry={() => { void list.refetch(); void conditions.refetch() }} />
+        : list.isPending || !conditions.data
           ? <p className="text-muted-foreground text-sm">{t('audiencePricing.loading')}</p>
           : (
             <Section title={t('audiencePricing.pricesTitle')} testId="price-list">
@@ -312,7 +357,8 @@ export function OperatorAudiencePricesPage() {
                   {t('audiencePricing.noList')}
                 </p>
               )}
-              <PriceListForm key={list.data?.updatedAt ?? 'none'} list={list.data} testId="price-list-form"
+              <PriceListForm key={list.data?.updatedAt ?? 'none'} list={list.data}
+                conditions={conditions.data} testId="price-list-form"
                 onSave={saveOwnPriceList} />
             </Section>
           )}
