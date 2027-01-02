@@ -14,6 +14,11 @@ test.beforeEach(async ({ request }) => {
   await prepareQuizbuks(request)
 })
 
+// The streets under the codes' areas are another site's (OpenFreeMap): the tests answer for it with an empty map, so that
+// they need no one else. E2E_STREETS=1 asks the real one, for the screenshots.
+test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'],
+  ...(process.env.E2E_CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM } : {}) } })
+
 test('a shop aims a quiz at the postal codes around it; a Learner living there can start it', async ({ page, request }) => {
   test.setTimeout(240_000)
   const sponsor = await fundedSponsor(request)
@@ -30,6 +35,11 @@ test('a shop aims a quiz at the postal codes around it; a Learner living there c
     tiers: [{ fromScore: 0, toScore: 0, reward: 0 }, { fromScore: 1, toScore: 1, reward: 10 }] })
   const publicationId = saved.publicationId as string
 
+  if (!process.env.E2E_STREETS) {
+    await page.route('https://tiles.openfreemap.org/**', (route) => (route.request().url().endsWith('/styles/positron')
+      ? route.fulfill({ json: { version: 8, sources: {}, layers: [], glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf' } })
+      : route.abort()))
+  }
   await page.setViewportSize({ width: 1280, height: 1000 })
   await signIn(page, '/sponsor/', sponsor.email)
   await page.goto(`/sponsor/publications/${publicationId}?section=audience`)
@@ -42,9 +52,16 @@ test('a shop aims a quiz at the postal codes around it; a Learner living there c
   await page.getByTestId('audience-postal-own').fill('98122')
   await expect(page.getByTestId('audience-postal-codes').getByRole('button')).toHaveCount(8)
   for (const code of ['98122', '98102', '98112', '98144']) await page.getByTestId(`audience-postal-US:${code}`).click()
-  await expect(page.getByTestId('audience-postal-map').locator('[data-lit="true"]')).toHaveCount(4)
+  await expect(page.getByTestId('audience-postal-codes').locator('[aria-pressed="true"]')).toHaveCount(4)
+  await expect(page.getByTestId('audience-postal-map')).toHaveAttribute('data-streets', 'true')
   await expectAccessible(page, 'sponsor postal codes')
   await boardShot(page, 'postal picker', 'postal-sponsor-1280.png')
+  // Zoomed in on, the neighbourhoods' streets; and out again.
+  await page.getByRole('button', { name: '放大' }).click()
+  await page.getByRole('button', { name: '放大' }).click()
+  await page.waitForTimeout(process.env.E2E_STREETS ? 4000 : 0)
+  await boardShot(page, 'postal picker zoomed in', 'postal-zoomed-1280.png')
+  await page.getByRole('button', { name: '缩小' }).click()
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('audience-postal-codes')).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
@@ -54,6 +71,7 @@ test('a shop aims a quiz at the postal codes around it; a Learner living there c
   const map = page.getByTestId('audience-postal-map')
   await map.evaluate((element) => element.scrollIntoView({ block: 'end' }))
   await expect(map).toBeInViewport({ ratio: 0.9 })
+  await expect(map).toHaveAttribute('data-streets', 'true')
   await boardShot(page, 'postal map on a phone', 'postal-map-390.png')
   await page.setViewportSize({ width: 1280, height: 1000 })
   await page.keyboard.press('Escape')
@@ -78,6 +96,15 @@ test('a shop aims a quiz at the postal codes around it; a Learner living there c
   await page.getByTestId('profile-save').click()
   await expect(page.getByTestId('location-fields')).toContainText('这不是所选国家或地区的邮编。')
   await page.getByTestId('profile-postal').fill('98122')
+  // The code brings its city; a city it is not in clears it, and says so.
+  await expect(page.getByTestId('profile-city-Seattle')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByTestId('profile-city-San Francisco').click()
+  await expect(page.getByTestId('profile-postal')).toHaveValue('')
+  await expect(page.getByTestId('location-fields')).not.toContainText('这不是所选国家或地区的邮编。')
+  await expect(page.getByTestId('profile-postal-cleared')).toHaveText('98122 不在旧金山，已清空邮编。')
+  await boardShot(page, 'another city clears the postal code', 'postal-cleared-390.png')
+  await page.getByTestId('profile-postal').fill('98122')
+  await expect(page.getByTestId('profile-city-Seattle')).toHaveAttribute('aria-pressed', 'true')
   await page.getByTestId('profile-save').click()
   await expect(page.getByTestId('profile-saved')).toBeVisible()
   await expectAccessible(page, 'app profile with the postal code')

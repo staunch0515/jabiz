@@ -1,3 +1,4 @@
+import { AppearanceProvider } from '@jabiz/ui'
 import { expectAccessible } from '@jabiz/ui/testing'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
@@ -20,7 +21,7 @@ function Picker({ initial, regions }: { initial: string[]; regions: string[] }) 
 
 const show = (initial: string[], regions: string[]) => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <Picker initial={initial} regions={regions} /></QueryClientProvider>)
+    <AppearanceProvider><Picker initial={initial} regions={regions} /></AppearanceProvider></QueryClientProvider>)
 
 const codes = () => [...screen.getByTestId('audience-postal-codes').children].map((tile) => tile.textContent)
 const lit = () => [...document.querySelectorAll('[data-lit="true"]')].map((area) => area.getAttribute('data-postal')).sort()

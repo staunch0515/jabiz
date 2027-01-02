@@ -127,13 +127,14 @@ class QuizbuksAppIT extends PostgresIntegrationTest {
             + "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; worker-src 'self'; "
             + "manifest-src 'self'; frame-src https:; media-src 'self' https:";
         assertThat(policies.get("/taker")).isEqualTo(anyVideo);
-        assertThat(policies.get("/sponsor")).isEqualTo(anyVideo);
+        assertThat(policies.get("/sponsor")).isEqualTo(anyVideo.replace("default-src 'self';",
+            "default-src 'self'; connect-src 'self' https://tiles.openfreemap.org;"));
         assertThat(policies.get("/biz")).isEqualTo(JabizWebProperties.DEFAULT_CONTENT_SECURITY_POLICY);
         assertThat(policies.get("/admin")).isEqualTo(JabizWebProperties.DEFAULT_CONTENT_SECURITY_POLICY);
-        // Never scripts or requests other than the origin's, never framed, no ad host anywhere.
+        // Never scripts or requests other than the origin's (but the Sponsor pages' map, above), never framed, no ad host anywhere.
+        assertThat(policies.get("/taker") + policies.get("/biz")).doesNotContain("connect-src");
         for (String path : java.util.List.of("/taker", "/sponsor", "/biz")) {
-            assertThat(policies.get(path)).doesNotContain("script-src").doesNotContain("connect-src")
-                .contains("frame-ancestors 'none'").doesNotContain("googlesyndication").doesNotContain("doubleclick")
+            assertThat(policies.get(path)).doesNotContain("script-src").contains("frame-ancestors 'none'").doesNotContain("googlesyndication").doesNotContain("doubleclick")
                 .doesNotContain("adtrafficquality").doesNotContain("google.com");
         }
     }

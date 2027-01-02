@@ -145,14 +145,14 @@ function ProfileFields({ profile, countries, currencies, details: savedDetails, 
   const asksTerms = welcome && (terms.data?.length ?? 0) > 0
 
   const save = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (sent: string) => {
       const output = await saveProfile({
         displayName: displayName.trim(),
         countryCode: countryCode ?? '',
         city: city.trim() === '' ? null : city.trim(),
         preferredCurrency: currencyFor(profile, countryCode, currencies),
         baseRevision: profile?.revision ?? null,
-        ...(welcome ? {} : { postalCode: postalCode(countryCode, postal) }),
+        ...(welcome ? {} : { postalCode: postalCode(countryCode, sent) }),
         ...(asksTerms ? { acceptTerms, ...acceptedVersions(terms.data) } : {}),
       })
       // The consents first: once the profile is complete, the prompt reads them, and must not see the old ones.
@@ -195,7 +195,7 @@ function ProfileFields({ profile, countries, currencies, details: savedDetails, 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     setOutcome(null)
-    save.mutate()
+    save.mutate(postal)
   }
   const problem = (field: string) => fieldProblem(save.error, field)
   const general = generalProblem(save.error, FIELDS)
@@ -222,7 +222,9 @@ function ProfileFields({ profile, countries, currencies, details: savedDetails, 
       </div>
       <LocationFields countries={countries} countryCode={countryCode} onCountry={edit(setCountryCode)}
         city={city} onCity={edit(setCity)} countryError={problem('countryCode')} cityError={problem('city')}
-        postal={welcome ? undefined : { value: postal, onChange: edit(setPostal), error: problem('postalCode') }} />
+        postal={welcome ? undefined : { value: postal, onChange: edit(setPostal), 
+          // Of the code sent, not of another given since (the city may have cleared it).
+          error: save.variables === postal ? problem('postalCode') : undefined }} />
       {details && (
         <>
           <div aria-hidden className="bg-border mt-[18px] h-px" />

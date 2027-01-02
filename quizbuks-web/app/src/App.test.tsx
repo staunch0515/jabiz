@@ -1243,12 +1243,13 @@ describe('a signed-in Learner', () => {
     expect(postal).toHaveValue('98122')
     expect(place).toHaveTextContent('The city and the postal code are optional.')
     expect(within(place).getByText('City').compareDocumentPosition(postal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await waitFor(() => expect(postal).not.toHaveAttribute('readonly'))
     await userEvent.clear(postal)
     await userEvent.type(postal, '98102-4301')
     await userEvent.click(screen.getByTestId('profile-save'))
     expect(await screen.findByTestId('profile-saved')).toBeInTheDocument()
     expect(posted).toContainEqual({ path: '/api/processes/QB_PROFILE_SAVE/latest', body: expect.objectContaining({
-      countryCode: 'US', postalCode: '98102' }) })
+      countryCode: 'US', city: 'Seattle', postalCode: '98102' }) })
   })
 
   it('ties a refusal to the field it names', async () => {

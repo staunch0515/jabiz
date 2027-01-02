@@ -18,3 +18,9 @@ node tools/quizbuks/postal-areas/build.mjs us.json quizbuks-web/sponsor/src/publ
 城里的小块画得细（50 米），乡下的大块画得粗（至多 800 米）。
 
 别的国家（先是日本）：把同样格式的文件放进 `postal/<国家代码>/<前两位>.json` 即有地图，页面不用改；国家的代码按 `qb/postal.ts` 的形式（日本为 7 位数字）。
+
+## 地图下面的街道与街区名字
+
+`StreetMap.tsx` 用 MapLibre GL JS（BSD-3-Clause，随页面打包、打开选择器时才载入）画 OpenFreeMap 的底图（`tiles.openfreemap.org`，数据为 OpenStreetMap）。不收费、不用注册、没有密钥，允许商业使用，必须在地图上写出处（地图右下角已有）。它靠捐款运行，不保证一直可用：取不到时显示原来只有轮廓的地图，选邮编不受影响。用量大或要有保证时，可把同一份底图放到自己的存储，改 `STYLE` 与发起方页面 CSP 的 `connect-src` 即可。
+
+只有发起方的浏览器会向它发请求（IP 地址与正在看的地方），隐私政策样例第五条已写明。

@@ -12,7 +12,7 @@ const MARGIN = 14
 const LABEL = { size: 13, width: 46, height: 15 }
 
 /**
- * The map beside the picker of 「邮编」: it only shows. The areas of the codes `listed` fill it, those `chosen` are lit;
+ * The plain map beside the picker of 「邮编」, where the streets are not (yet) there (`StreetMap`): it only shows. The areas of the codes `listed` fill it, those `chosen` are lit;
  * the other areas around are drawn plain. A label that would cover another is left out, the chosen ones' drawn first.
  */
 export function PostalMap({ areas, listed, chosen }: { areas: readonly Area[]; listed: readonly string[]
@@ -51,7 +51,7 @@ export function PostalMap({ areas, listed, chosen }: { areas: readonly Area[]; l
   const ordered = [...view.shown.filter((a) => !chosen.includes(a.key)), ...view.shown.filter((a) => chosen.includes(a.key))]
   return (
     <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={t('publishing.audience.postal.map')}
-      className="bg-muted block h-auto w-full rounded-lg" data-testid="audience-postal-map">
+      className="bg-muted block h-auto w-full rounded-lg">
       <g transform={view.transform}>
         {ordered.map((area) => {
           const lit = chosen.includes(area.key)

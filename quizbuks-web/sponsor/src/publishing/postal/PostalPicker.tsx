@@ -7,7 +7,7 @@ import { CITIES } from '../../qb/cities'
 import { postalCountry, postalKey, postalText } from '../../qb/postal'
 import { SPONSOR } from '../../messages'
 import { hasAreas, milesBetween, nearestTo, readAreas } from './areas'
-import { PostalMap } from './PostalMap'
+import { StreetMap } from './StreetMap'
 
 /** The code typed and the seven nearest to it (the board's eight tiles). */
 const LISTED = 8
@@ -97,7 +97,7 @@ export function PostalPicker({ label, chosen, regions, disabled, onPick }: { lab
           <div className="grid grid-cols-2 gap-2" data-testid="audience-postal-codes">
             {[...listed, ...others].map(tile)}
           </div>
-          {showMap && <PostalMap areas={all!} listed={listed} chosen={chosen} />}
+          {showMap && <StreetMap areas={all!} listed={listed} chosen={chosen} />}
         </div>
       )}
       {unknown && <p className="text-muted-foreground text-[13px]" data-testid="audience-postal-unknown">

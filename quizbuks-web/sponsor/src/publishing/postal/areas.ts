@@ -27,20 +27,28 @@ const pathOf = (country: string, name: string) => `./${country.toLowerCase()}/${
 /** Whether the country's areas are there. */
 export const hasAreas = (country: string) => Object.keys(FILES).some((path) => path.startsWith(pathOf(country, '').slice(0, -5)))
 
-/** The box around a path of `M x y l dx dy … z` rings. */
-function boxOf(path: string): Box {
-  const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }
-  for (const ring of path.split('M').slice(1)) {
-    const numbers = (ring.match(/-?\d+/g) ?? []).map(Number)
+/** The corners of each ring of a path of `M x y l dx dy … z` rings, closed. */
+export function ringsOf(path: string): [number, number][][] {
+  return path.split('M').slice(1).map((text) => {
+    const numbers = (text.match(/-?\d+/g) ?? []).map(Number)
+    const ring: [number, number][] = []
     let [x, y] = [0, 0]
     for (let i = 0; i + 1 < numbers.length; i += 2) {
       x += numbers[i]
       y += numbers[i + 1]
-      box.left = Math.min(box.left, x)
-      box.right = Math.max(box.right, x)
-      box.top = Math.min(box.top, y)
-      box.bottom = Math.max(box.bottom, y)
+      ring.push([x, y])
     }
+    return [...ring, ring[0]]
+  })
+}
+
+function boxOf(path: string): Box {
+  const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }
+  for (const [x, y] of ringsOf(path).flat()) {
+    box.left = Math.min(box.left, x)
+    box.right = Math.max(box.right, x)
+    box.top = Math.min(box.top, y)
+    box.bottom = Math.max(box.bottom, y)
   }
   return box
 }
