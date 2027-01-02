@@ -9,7 +9,7 @@ import { narrowing, type Area } from './areas'
 const WIDTH = 480
 const HEIGHT = 320
 const MARGIN = 14
-const LABEL = { size: 13, width: 46, height: 15 }
+const LABEL = { size: 13, digit: 9, height: 15 }
 
 /**
  * The plain map beside the picker of 「邮编」, where the streets are not (yet) there (`StreetMap`): it only shows. The areas of the codes `listed` fill it, those `chosen` are lit;
@@ -38,14 +38,15 @@ export function PostalMap({ areas, listed, chosen }: { areas: readonly Area[]; l
     return { shown, at, transform: `translate(${x0} ${y0}) scale(${narrow * scale} ${scale})` }
   }, [areas, listed])
   if (!view) return null
-  const labels: { key: string; x: number; y: number }[] = []
+  const labels: { key: string; x: number; y: number; width: number }[] = []
   for (const key of [...chosen, ...listed.filter((each) => !chosen.includes(each))]) {
     const area = view.shown.find((each) => each.key === key)
     if (!area) continue
     const [x, y] = view.at(area.x, area.y)
-    if (x < LABEL.width / 2 || x > WIDTH - LABEL.width / 2 || y < LABEL.height || y > HEIGHT - LABEL.height / 2
-      || labels.some((l) => Math.abs(l.x - x) < LABEL.width && Math.abs(l.y - y) < LABEL.height)) continue
-    labels.push({ key, x, y })
+    const width = postalText(key).length * LABEL.digit
+    if (x < width / 2 || x > WIDTH - width / 2 || y < LABEL.height || y > HEIGHT - LABEL.height / 2
+      || labels.some((l) => Math.abs(l.x - x) < (l.width + width) / 2 && Math.abs(l.y - y) < LABEL.height)) continue
+    labels.push({ key, x, y, width })
   }
   // The lit ones last, so that their outline is whole.
   const ordered = [...view.shown.filter((a) => !chosen.includes(a.key)), ...view.shown.filter((a) => chosen.includes(a.key))]

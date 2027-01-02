@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// The areas of US postal codes for the map beside the Sponsor's condition 「邮编」
-// (quizbuks-web/sponsor/src/publishing/postal/us/<first two digits>.json). See README.md for the source and commands.
+// The areas of postal codes for the map beside the Sponsor's condition 「邮编」
+// (quizbuks-web/sponsor/src/publishing/postal/<country>/<first two digits>.json). See README.md for the sources and commands.
 //
-//   node build.mjs <simplified GeoJSON of the ZCTAs> <output directory>
+//   node build.mjs <simplified GeoJSON of the areas> <output directory>
 //
 // A file is {code: [x, y, path, other files]}: the area's middle and outline in ten-thousandths of a degree (x east,
 // y south, as SVG draws), and the other files that hold codes among its nearest, left out when there are none.
@@ -53,8 +53,8 @@ function path(rings) {
 
 const places = []
 for (const { properties, geometry } of JSON.parse(readFileSync(input, 'utf8')).features) {
-  const code = properties.ZCTA5CE20 ?? properties.ZCTA5CE10
-  if (!geometry || !/^[0-9]{5}$/.test(code)) continue
+  const code = properties.ZCTA5CE20 ?? properties.code
+  if (!geometry || !/^([0-9]{5}|[0-9]{7})$/.test(code)) continue
   const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
   const rings = polygons.flat().map((ring) => ring.map(unit)).filter((ring) => ring.length > 3 && area(ring) !== 0)
   if (rings.length === 0) continue
@@ -62,9 +62,11 @@ for (const { properties, geometry } of JSON.parse(readFileSync(input, 'utf8')).f
   places.push({ code, at: centre(largest), rings })
 }
 
-// Nearest by distance on the ground, looked up in cells of a degree, as many around as it takes.
+// Nearest by distance on the ground, looked up in cells of a degree (a tenth of one for Japan's, which lie closer), as
+// many around as it takes.
+const CELL = places[0].code.length === 7 ? 1e3 : 1e4
 const cells = new Map()
-const cell = ([x, y]) => `${Math.floor(x / 1e4)},${Math.floor(y / 1e4)}`
+const cell = ([x, y]) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`
 for (const place of places) cells.set(cell(place.at), [...(cells.get(cell(place.at)) ?? []), place])
 function nearest(place) {
   const [x, y] = place.at
@@ -72,7 +74,7 @@ function nearest(place) {
   for (let reach = 1; ; reach++) {
     const found = []
     for (let i = -reach; i <= reach; i++) {
-      for (let j = -reach; j <= reach; j++) found.push(...(cells.get(cell([x + i * 1e4, y + j * 1e4])) ?? []))
+      for (let j = -reach; j <= reach; j++) found.push(...(cells.get(cell([x + i * CELL, y + j * CELL])) ?? []))
     }
     if (found.length > NEAREST || reach >= 12) {
       return found.map((other) => ({ other, far: Math.hypot((other.at[0] - x) * narrow, other.at[1] - y) }))

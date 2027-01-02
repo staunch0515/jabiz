@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { CITIES } from '../../qb/cities'
 import { postalCountry, postalKey, postalText } from '../../qb/postal'
 import { SPONSOR } from '../../messages'
-import { hasAreas, milesBetween, nearestTo, readAreas } from './areas'
+import { CREDITS, distanceIn, hasAreas, milesBetween, nearestTo, readAreas } from './areas'
 import { StreetMap } from './StreetMap'
 
 /** The code typed and the seven nearest to it (the board's eight tiles). */
@@ -41,14 +41,14 @@ export function PostalPicker({ label, chosen, regions, disabled, onPick }: { lab
   const near = centre ? nearestTo(centre, all!, LISTED) : []
   const listed = near.length > 0 ? near.map(({ area }) => area.key) : key ? [key] : []
   const others = chosen.filter((each) => !listed.includes(each))
-  const miles = (each: string) => {
+  const distance = (each: string) => {
     const area = centre && all?.find((a) => a.key === each)
-    return area ? milesBetween(centre, area) : null
+    return area ? distanceIn(country, milesBetween(centre, area)) : null
   }
   const names = new Intl.DisplayNames([lang], { type: 'region' })
   const tile = (each: string) => {
     const on = chosen.includes(each)
-    const far = miles(each)
+    const away = distance(each)
     return (
       <button key={each} type="button" aria-pressed={on} disabled={disabled} data-testid={`audience-postal-${each}`}
         onClick={() => onPick(on ? chosen.filter((k) => k !== each) : [...chosen, each])}
@@ -60,10 +60,11 @@ export function PostalPicker({ label, chosen, regions, disabled, onPick }: { lab
         </span>
         <span className="flex min-w-0 flex-col">
           <b className="text-[15px] tabular-nums">{postalText(each)}</b>
-          {(each === key || far !== null) && (
+          {(each === key || away !== null) && (
             <span className="text-muted-foreground text-xs">
               {each === key ? t('publishing.audience.postal.here')
-                : t('publishing.audience.postal.miles', { n: far!.toLocaleString(lang, { maximumFractionDigits: far! < 10 ? 1 : 0 }) })}
+                : t(`publishing.audience.postal.${away!.unit}`,
+                  { n: away!.far.toLocaleString(lang, { maximumFractionDigits: away!.far < 10 ? 1 : 0 }) })}
             </span>
           )}
         </span>
@@ -71,6 +72,7 @@ export function PostalPicker({ label, chosen, regions, disabled, onPick }: { lab
     )
   }
   const showMap = mapped && centre !== undefined
+  const credit = CREDITS[country]
   const unknown = mapped && key !== null && !areas.isPending && !areas.isPlaceholderData && !centre
   return (
     <div role="group" aria-label={label} className={cn('flex max-w-full flex-col gap-3.5',
@@ -97,7 +99,14 @@ export function PostalPicker({ label, chosen, regions, disabled, onPick }: { lab
           <div className="grid grid-cols-2 gap-2" data-testid="audience-postal-codes">
             {[...listed, ...others].map(tile)}
           </div>
-          {showMap && <StreetMap areas={all!} listed={listed} chosen={chosen} />}
+          {showMap && (
+            <div className="flex flex-col gap-1.5">
+              <StreetMap areas={all!} listed={listed} chosen={chosen} />
+              {credit && <p className="text-muted-foreground text-xs" data-testid="audience-postal-credit">
+                {t('publishing.audience.postal.credit')}<a href={credit.href} target="_blank" rel="noreferrer"
+                  className="underline">{credit.name}</a> ({credit.by})</p>}
+            </div>
+          )}
         </div>
       )}
       {unknown && <p className="text-muted-foreground text-[13px]" data-testid="audience-postal-unknown">
