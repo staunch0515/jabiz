@@ -8,6 +8,7 @@ import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.audience.AudienceCriteria;
+import com.jabiz.quizbuks.audience.AudiencePlugins;
 import com.jabiz.quizbuks.audience.QbAudience;
 import com.jabiz.quizbuks.country.QbCountries;
 import com.jabiz.quizbuks.messaging.ConsentChecks;
@@ -141,7 +142,7 @@ public final class ProfileProcesses {
             return;
         }
         String cityKey = cityKey(input);
-        if (cityKey != null && (!AudienceCriteria.find(AudienceCriteria.CITY).orElseThrow().allows(cityKey)
+        if (cityKey != null && (!AudiencePlugins.require(AudienceCriteria.CITY).allows(cityKey)
             || !cityKey.startsWith(input.countryCode() + ":"))) {
             ctx.reject(new Violation("cityKey", AccountCodes.CITY_KEY, "Not a city of the list in the country",
                 Map.of("cityKey", cityKey)));
@@ -151,7 +152,7 @@ public final class ProfileProcesses {
         String postalKey = postal == null ? keptPostal(ctx, input.countryCode())
             : postal.isEmpty() ? null : input.countryCode() + ":" + postal;
         if (postal != null && postalKey != null
-            && !AudienceCriteria.find(AudienceCriteria.POSTAL).orElseThrow().allows(postalKey)) {
+            && !AudiencePlugins.require(AudienceCriteria.POSTAL).allows(postalKey)) {
             ctx.reject(new Violation("postalCode", AccountCodes.POSTAL_CODE, "Not a postal code of the country",
                 Map.of("countryCode", input.countryCode())));
             return;

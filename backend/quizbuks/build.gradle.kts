@@ -240,3 +240,6 @@ tasks.named<ProcessResources>("processResources") {
             org.apache.tools.ant.filters.ReplaceTokens::class.java)
     }
 }
+
+// The audience conditions' plugins (src/main/resources/audience): pasted into the SQL templates that match.
+apply(from = "audience.gradle.kts")

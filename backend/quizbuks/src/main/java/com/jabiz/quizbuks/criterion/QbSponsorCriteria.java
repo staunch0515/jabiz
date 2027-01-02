@@ -10,7 +10,7 @@ import java.util.List;
  * once for that Sponsor, and the answers serve matching only (who sees and who answers a publication). Each item has a
  * key of its own ({@value #KEY_PREFIX} and 32 random hex digits): a taker's answers are ordinary {@code
  * QbProfileAttribute} rows under that key, and a publication's conditions ordinary {@code QbPublicationCriterion} rows,
- * so that {@code AudienceMatch} and the three templates that match read them as any criterion.
+ * so that the templates that match read them as any criterion.
  *
  * <ul>
  *   <li>{@value #ITEM}: the item (the question, how it is answered, its options as JSON, the breaks its numbers are

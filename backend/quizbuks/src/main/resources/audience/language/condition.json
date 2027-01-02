@@ -1,0 +1,15 @@
+{
+  "key": "language",
+  "order": 50,
+  "name": {"zh": "使用的语言", "en": "Language used", "ja": "使用言語"},
+  "group": "profile",
+  "source": "COMPUTED",
+  "kind": "OPTIONS",
+  "multiple": false,
+  "options": [
+    {"code": "zh", "name": {"zh": "中文", "en": "中文", "ja": "中文"}},
+    {"code": "ja", "name": {"zh": "日本語", "en": "日本語", "ja": "日本語"}},
+    {"code": "en", "name": {"zh": "English", "en": "English", "ja": "English"}}
+  ],
+  "reads": {"SecUser": {"caller": "me", "everybody": "default"}}
+}

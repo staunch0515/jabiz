@@ -1,0 +1,13 @@
+{
+  "key": "tenure",
+  "order": 130,
+  "name": {"zh": "成为学者多久", "en": "Time as a Learner", "ja": "学者になってからの期間"},
+  "group": "platform",
+  "source": "COMPUTED",
+  "kind": "RANGE",
+  "min": 0,
+  "max": 120,
+  "atLeast": true,
+  "unit": {"zh": "个月", "en": "months", "ja": "か月"},
+  "reads": {"QbProfile": {"caller": "me", "everybody": "default"}, "SysParam": {"caller": "now", "everybody": "now"}, "QbTreeLit": {"caller": "me", "everybody": "default"}, "QbTreeLitRevocation": {"caller": "me", "everybody": "default"}}
+}

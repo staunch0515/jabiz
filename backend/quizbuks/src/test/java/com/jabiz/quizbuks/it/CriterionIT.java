@@ -1,7 +1,6 @@
 package com.jabiz.quizbuks.it;
 
 import com.jabiz.quizbuks.QbPermissions;
-import com.jabiz.quizbuks.audience.AudienceMatch;
 import com.jabiz.quizbuks.audience.QbAudience;
 import com.jabiz.quizbuks.criterion.CriterionCodes;
 import com.jabiz.quizbuks.criterion.CriterionStats;
@@ -209,7 +208,7 @@ class CriterionIT extends PlayItSupport {
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> steps = (List<Map<String, Object>>) count.get("steps");
         assertThat(steps).extracting(step -> step.get("key")).containsExactly("gender", key);
-        // The exact template agrees with the Java match, and step i with the first i conditions.
+        // The exact template agrees with asking each taker, and step i with the first i conditions.
         String auditor = TestTokens.bearer(tokens, "criterion-auditor", QbPermissions.AUDIENCE_SYSTEM);
         Map<String, Object> params = new HashMap<>();
         params.put("publicationId", publicationId);
@@ -217,10 +216,9 @@ class CriterionIT extends PlayItSupport {
         params.put("publisherId", sponsor);
         params.put("order", "gender," + key);
         Map<String, Object> exact = items("qb.system.audience-count", auditor, Map.of("params", params)).getFirst();
-        int year = clock.instant().atZone(ZoneOffset.UTC).getYear();
-        List<AudienceMatch.ConditionRow> all = conditionRows(publicationId);
-        long total = javaCount(all, sponsor, year);
-        long genderOnly = javaCount(all.stream().filter(row -> row.key().equals("gender")).toList(), sponsor, year);
+        long total = matchedOneByOne(publicationId, sponsor);
+        long genderOnly = matchedOneByOne(liveWith(sponsor, "Gender only",
+            condition("gender", List.of("FEMALE"), null, null)), sponsor);
         assertThat(((Number) exact.get("takers")).longValue()).isEqualTo(total);
         assertThat(String.valueOf(exact.get("steps"))).isEqualTo(genderOnly + "," + total);
         // Q119p: the regions' row's count, before any condition: at least those meeting the first, rounded.
@@ -320,43 +318,6 @@ class CriterionIT extends PlayItSupport {
     }
 
     // ---- helpers -------------------------------------------------------------------------------------------------
-
-    private static List<AudienceMatch.ConditionRow> conditionRows(String publicationId) {
-        return query("SELECT criterion_key, value_code, min_value, max_value FROM qb_publication_criterion "
-            + "WHERE publication_id = ?::uuid", publicationId).stream()
-            .map(row -> new AudienceMatch.ConditionRow((String) row.get("criterion_key"),
-                (String) row.get("value_code"), integer(row.get("min_value")), integer(row.get("max_value"))))
-            .toList();
-    }
-
-    /** The Java match over every complete, unbanned profile that can answer (as the count template). */
-    private static long javaCount(List<AudienceMatch.ConditionRow> conditions, String sponsor, int year) {
-        long count = 0;
-        for (Map<String, Object> profile : latest("qb_profile_version", "profile_id", "country_code IS NOT NULL")) {
-            String userId = (String) profile.get("user_id");
-            if (userId.equals(sponsor) || !canAnswer(userId)) {
-                continue;
-            }
-            List<AudienceMatch.ProfileRow> rows = query("SELECT criterion_key, value_code, value_number "
-                + "FROM qb_profile_attribute WHERE user_id = ?", userId).stream()
-                .map(row -> new AudienceMatch.ProfileRow((String) row.get("criterion_key"),
-                    (String) row.get("value_code"), integer(row.get("value_number")))).toList();
-            if (AudienceMatch.matches(conditions, rows, year)) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private static boolean canAnswer(String userId) {
-        List<Map<String, Object>> users = latest("sec_user_version", "user_id", "user_id = '" + userId + "'");
-        if (users.isEmpty()) {
-            return false;
-        }
-        Map<String, Object> user = users.getFirst();
-        return Boolean.TRUE.equals(user.get("enabled")) && user.get("verified_email") != null
-            && String.valueOf(user.get("verified_email")).equalsIgnoreCase(String.valueOf(user.get("email")));
-    }
 
     private static Integer integer(Object value) {
         return value instanceof BigDecimal d ? d.intValueExact() : value == null ? null : ((Number) value).intValue();

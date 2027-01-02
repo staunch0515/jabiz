@@ -1,0 +1,13 @@
+{
+  "key": "passes",
+  "order": 140,
+  "name": {"zh": "一共合格几次", "en": "Times passed", "ja": "合格した回数"},
+  "group": "platform",
+  "source": "COMPUTED",
+  "kind": "RANGE",
+  "min": 0,
+  "max": 1000,
+  "atLeast": true,
+  "unit": {"zh": "次", "en": "times", "ja": "回"},
+  "reads": {"QbProfile": {"caller": "me", "everybody": "default"}, "QbAttempt": {"caller": "taker", "everybody": "default"}}
+}

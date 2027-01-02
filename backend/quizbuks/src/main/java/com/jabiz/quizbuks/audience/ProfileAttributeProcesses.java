@@ -28,7 +28,7 @@ import java.util.Set;
 /**
  * {@code QB_PROFILE_ATTRIBUTES_SAVE}: what a taker tells of themself for matching (docs/quizbuks/plans/Q47-audience.md,
  * D-Q47-1, D-Q47-9). The caller is the taker; the answers given are the whole of it: a criterion not given is cleared,
- * so an empty list clears everything (Q119d: of the built-in criteria; the answers to Sponsors' custom items stay).
+ * so an empty list clears everything (Q119d: of the platform's conditions; the answers to Sponsors' custom items stay).
  * Every answer is optional. Like every QuizBuks write it needs a verified address
  * and refuses a banned account; under the account's lock, as the profile.
  */
@@ -38,6 +38,7 @@ public final class ProfileAttributeProcesses {
 
     static final String INPUT = "input";
     static final String OUTPUT = "output";
+    static final String RULES = "rules";
     static final String MINE = "mine";
 
     /**
@@ -47,7 +48,7 @@ public final class ProfileAttributeProcesses {
      *                       {@code answers}, which the attempts' outputs use).
      */
     public record AttributesInput(
-        @Sensitive @NotNull @Size(max = 20) List<AudienceCriteria.@Valid @NotNull AnswerInput> profileAnswers) {
+        @Sensitive @NotNull @Size(max = AudienceCatalog.MAX_RULES) List<AudienceCriteria.@Valid @NotNull AnswerInput> profileAnswers) {
 
         @Override
         public String toString() {
@@ -73,13 +74,14 @@ public final class ProfileAttributeProcesses {
                     .step("Lock the account", HoldLock.<ProcessContext>exclusive(
                         ctx -> QbAccounts.lockName(ctx.request().actorId())));
                 CallerChecks.refuseBanned(pb);
-                // Q119d: the built-in criteria only; the answers to Sponsors' custom items are theirs to change.
+                pb.step("Load the conditions there are", QueryEntities.<ProcessContext>all(AudienceCatalog.load(RULES)));
+                // Q119d: the platform's conditions only; the answers to Sponsors' custom items are theirs to change.
                 pb.step("Load what the caller told", QueryEntities.<ProcessContext>of(QbAudience.ATTRIBUTE_DATASET,
                         ctx -> EntityQuery.builder().where(new QueryPredicate.And(List.of(
                                 new QueryPredicate.Eq("userId", ctx.request().actorId()),
                                 // Q119r: not the city (the profile's) either.
                                 new QueryPredicate.In("criterionKey",
-                                    List.<Object>copyOf(AudienceCriteria.ANSWERED_KEYS)))))
+                                    List.<Object>copyOf(catalog(ctx).answered())))))
                             .limit(QbAudience.MAX_ROWS).build(), MINE))
                     .compute("Save the answers", (metadata, ctx) -> save(ctx));
             });
@@ -88,7 +90,7 @@ public final class ProfileAttributeProcesses {
     static void save(ProcessContext ctx) {
         AttributesInput input = ctx.get(INPUT, AttributesInput.class);
         int year = ctx.opTime().atZone(ZoneOffset.UTC).getYear();
-        AudienceCriteria.answerProblems(input.profileAnswers(), year).forEach(ctx::reject);
+        AudienceCriteria.answerProblems(input.profileAnswers(), catalog(ctx)::find, year).forEach(ctx::reject);
         if (ctx.hasViolations()) {
             return;
         }
@@ -123,6 +125,10 @@ public final class ProfileAttributeProcesses {
             }
         });
         ctx.put(OUTPUT, new AttributesOutput(answered));
+    }
+
+    private static AudienceCatalog catalog(ProcessContext ctx) {
+        return AudienceCatalog.of(AudiencePricingProcesses.list(ctx, RULES));
     }
 
     private static Map<String, Object> row(String userId, String key, String option, Integer number) {

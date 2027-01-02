@@ -1,0 +1,14 @@
+[
+  {
+    "says": "Lit this node of this Sponsor's map, not revoked.",
+    "asks": {"options": ["node:mine"]},
+    "meets": [
+      {"lights": [{"node": "mine"}]}
+    ],
+    "not": [
+      {"lights": [{"node": "mine", "revoked": true}]},
+      {"lights": [{"node": "scholar"}]},
+      {}
+    ]
+  }
+]

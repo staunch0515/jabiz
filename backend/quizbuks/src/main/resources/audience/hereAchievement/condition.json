@@ -1,0 +1,12 @@
+{
+  "key": "hereAchievement",
+  "order": 120,
+  "name": {"zh": "有我的某个成就", "en": "Holds one of my achievements", "ja": "私の実績を持っている"},
+  "adminName": {"zh": "有发起方的某个成就", "en": "Holds one of their achievements", "ja": "主催者の実績を持っている"},
+  "group": "here",
+  "source": "COMPUTED",
+  "kind": "OPTIONS",
+  "multiple": true,
+  "values": {"template": "qb.sponsor.audience-here-values", "kind": "ACHIEVEMENT"},
+  "reads": {"QbAchievementAward": {"caller": "me", "everybody": "default"}, "QbAchievementAwardRevocation": {"caller": "me", "everybody": "default"}}
+}

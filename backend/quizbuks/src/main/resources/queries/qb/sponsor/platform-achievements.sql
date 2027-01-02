@@ -8,13 +8,14 @@ datasets:
   QbSponsor: urn:jabiz:dataset:default:QbSponsor
   QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
 results:
-  achievementId: { from: QbAchievement.achievementId }
+  kind:          { kind: { type: text } }
+  valueId:       { kind: { type: text } }
   name:          { kind: { type: text } }
   original:      { kind: { type: text, maxLength: 10 } }
 list:
-  sorts: [achievementId]
-  defaultSort: { field: achievementId, asc: true }
-  key: [achievementId]
+  sorts: [valueId]
+  defaultSort: { field: valueId, asc: true }
+  key: [valueId]
 permissions: [qb.publication.write, qb.sponsor.me]
 ---*/
 -- Sponsors only (qb.sponsor.me), as qb.sponsor.condition-achievements: the official Sponsor's achievements are read
@@ -26,7 +27,7 @@ WITH official AS (
     FROM {{SysParam}} p
     WHERE p.{{SysParam.paramKey}} = 'qb.achievement.official-owner'
 )
-SELECT CAST(a.{{QbAchievement.achievementId}} AS text) AS achievementId,
+SELECT 'PLATFORM_ACHIEVEMENT' AS kind, CAST(a.{{QbAchievement.achievementId}} AS text) AS valueId,
        CAST(a.{{QbAchievement.name}} AS text) AS name,
        coalesce((SELECT s.{{QbSponsor.language}} FROM {{QbSponsor}} s
                  WHERE s.{{QbSponsor.userId}} = a.{{QbAchievement.ownerId}}

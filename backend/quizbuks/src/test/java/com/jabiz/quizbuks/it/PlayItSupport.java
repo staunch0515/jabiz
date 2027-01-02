@@ -501,4 +501,32 @@ abstract class PlayItSupport extends AccountItSupport {
         }
         return texts;
     }
+
+    /**
+     * How many of the complete, verified and enabled takers meet a publication's conditions, asked one by one as a start
+     * asks it ({@code qb.system.audience-match}): what the count says of everybody at once.
+     */
+    long matchedOneByOne(String publicationId, String sponsor) {
+        return latest("qb_profile_version", "profile_id", "country_code IS NOT NULL").stream()
+            .map(profile -> (String) profile.get("user_id"))
+            .filter(userId -> !userId.equals(sponsor) && canAnswer(userId) && meets(userId, publicationId)).count();
+    }
+
+    /** Whether the taker meets the publication's conditions now. */
+    boolean meets(String userId, String publicationId) {
+        return Boolean.TRUE.equals(items("qb.system.audience-match", com.jabiz.runtime.test.TestTokens.bearer(tokens,
+            userId, com.jabiz.quizbuks.QbPermissions.AUDIENCE_SYSTEM), Map.of("params", Map.of("publicationId",
+                publicationId, "at", clock.instant().toString()))).getFirst().get("matched"));
+    }
+
+    /** An enabled account with a verified address, as the count template asks. */
+    static boolean canAnswer(String userId) {
+        List<Map<String, Object>> users = latest("sec_user_version", "user_id", "user_id = '" + userId + "'");
+        if (users.isEmpty()) {
+            return false;
+        }
+        Map<String, Object> user = users.getFirst();
+        return Boolean.TRUE.equals(user.get("enabled")) && user.get("verified_email") != null
+            && String.valueOf(user.get("verified_email")).equalsIgnoreCase(String.valueOf(user.get("email")));
+    }
 }

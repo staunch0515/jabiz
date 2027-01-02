@@ -1,0 +1,12 @@
+{
+  "key": "herePassed",
+  "order": 90,
+  "name": {"zh": "合格过某个知识问答", "en": "Passed one of my quizzes", "ja": "いずれかのクイズに合格した"},
+  "adminName": {"zh": "在发起方那里合格过某个知识问答", "en": "Passed one of their quizzes", "ja": "主催者のクイズに合格した"},
+  "group": "here",
+  "source": "COMPUTED",
+  "kind": "OPTIONS",
+  "multiple": true,
+  "values": {"template": "qb.sponsor.audience-here-values", "kind": "QUIZ"},
+  "reads": {"QbAttempt": {"caller": "taker", "everybody": "default"}, "QbPublicationCard": {"caller": "default", "everybody": "default"}}
+}

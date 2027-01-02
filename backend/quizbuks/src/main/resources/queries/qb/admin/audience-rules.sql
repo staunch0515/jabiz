@@ -1,27 +1,32 @@
 /*---
 id: qb.admin.audience-rules
-description: "The managed audience rules (Q47c): whether sponsors may use each kind and whether it is charged for; a kind without a row is open and charged for"
+description: "The audience conditions (Q47c), every one: what it is, whether sponsors may use it and whether it is charged for"
 entities: [QbAudienceRule]
 datasets:
   QbAudienceRule: urn:jabiz:dataset:default:QbAudienceRule
 results:
-  ruleKey:   { from: QbAudienceRule.ruleKey }
-  enabled:   { from: QbAudienceRule.enabled }
-  billable:  { from: QbAudienceRule.billable }
-  sortOrder: { from: QbAudienceRule.sortOrder }
-  updatedAt: { from: QbAudienceRule.updatedAt }
-  updatedBy: { from: QbAudienceRule.updatedBy }
+  ruleKey:    { from: QbAudienceRule.ruleKey }
+  definition: { kind: { type: text } }
+  enabled:    { from: QbAudienceRule.enabled }
+  billable:   { from: QbAudienceRule.billable }
+  sortOrder:  { from: QbAudienceRule.sortOrder }
+  updatedAt:  { from: QbAudienceRule.updatedAt }
+  updatedBy:  { from: QbAudienceRule.updatedBy }
 list:
   sorts: [sortOrder, ruleKey]
   defaultSort: { field: sortOrder, asc: true }
   key: [ruleKey]
 permissions: [qb.audience.rules.write]
 ---*/
+-- definition: the condition as JSON (audience/README.md), a plugin's or one kept as data, the same for every page.
+WITH
+-- @audience:catalog
 SELECT
-    r.{{QbAudienceRule.ruleKey}}   AS ruleKey,
-    r.{{QbAudienceRule.enabled}}   AS enabled,
-    r.{{QbAudienceRule.billable}}  AS billable,
-    r.{{QbAudienceRule.sortOrder}} AS sortOrder,
-    r.{{QbAudienceRule.updatedAt}} AS updatedAt,
-    r.{{QbAudienceRule.updatedBy}} AS updatedBy
-FROM {{QbAudienceRule}} r
+    c.k          AS ruleKey,
+    c.definition AS definition,
+    c.enabled    AS enabled,
+    c.billable   AS billable,
+    c.place      AS sortOrder,
+    c.changed_at AS updatedAt,
+    c.changed_by AS updatedBy
+FROM catalog c

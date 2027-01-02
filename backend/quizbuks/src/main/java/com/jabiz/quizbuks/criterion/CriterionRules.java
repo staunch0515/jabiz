@@ -36,11 +36,6 @@ public final class CriterionRules {
      */
     public static final int MAX_ANSWER_ROWS = 900;
     public static final int MAX_CALLER_ROWS = 1000;
-    /**
-     * The billing key on a custom item's criterion. The fee does not go by it: each item is a line of its own, managed
-     * and priced as the rule {@value QbSponsorCriteria#RULE_KEY} ({@code AudienceBilling.quote}, Q119d §9).
-     */
-    public static final String BILLING_KEY = "audience." + QbSponsorCriteria.RULE_KEY;
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Pattern CODE = Pattern.compile("o([1-9][0-9]{0,3})");
@@ -207,11 +202,11 @@ public final class CriterionRules {
     /** The criterion an item is to matching: options by their codes, or a number read as it is. */
     public static AudienceCriterion criterion(Item item) {
         if (QbSponsorCriteria.NUMBER.equals(item.kind())) {
-            return AudienceCriterion.range(item.key(), item.min(), item.max(), AudienceCriterion.Measure.VALUE,
-                BILLING_KEY);
+            return AudienceCriterion.range(item.key(), AudienceCriterion.Source.ANSWER, item.min(), item.max(),
+                AudienceCriterion.Measure.VALUE);
         }
-        return AudienceCriterion.options(item.key(), QbSponsorCriteria.MULTI.equals(item.kind()), BILLING_KEY,
-            item.options().stream().map(Option::code).toArray(String[]::new));
+        return AudienceCriterion.options(item.key(), AudienceCriterion.Source.ANSWER,
+            QbSponsorCriteria.MULTI.equals(item.kind()), item.options().stream().map(Option::code).toList());
     }
 
     /** One answer of a taker's: an item's key with its options' codes, or its number. */

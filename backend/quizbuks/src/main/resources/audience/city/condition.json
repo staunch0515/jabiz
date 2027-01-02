@@ -1,0 +1,11 @@
+{
+  "key": "city",
+  "order": 10,
+  "name": {"zh": "城市", "en": "City", "ja": "都市"},
+  "group": "profile",
+  "source": "PROFILE",
+  "kind": "OPTIONS",
+  "multiple": false,
+  "pattern": "[A-Z]{2}:[^:,]{1,61}",
+  "display": "city"
+}

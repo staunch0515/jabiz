@@ -1,0 +1,12 @@
+{
+  "key": "hereAnswered",
+  "order": 80,
+  "name": {"zh": "答过某个知识问答", "en": "Answered one of my quizzes", "ja": "いずれかのクイズに回答した"},
+  "adminName": {"zh": "在发起方那里答过某个知识问答", "en": "Answered one of their quizzes", "ja": "主催者のクイズに回答した"},
+  "group": "here",
+  "source": "COMPUTED",
+  "kind": "OPTIONS",
+  "multiple": true,
+  "values": {"template": "qb.sponsor.audience-here-values", "kind": "QUIZ"},
+  "reads": {"QbAttempt": {"caller": "taker", "everybody": "default"}, "QbPublicationCard": {"caller": "default", "everybody": "default"}}
+}

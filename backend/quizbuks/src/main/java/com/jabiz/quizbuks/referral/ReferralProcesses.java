@@ -134,7 +134,6 @@ public final class ReferralProcesses {
     static final String PASSES = "passes";
     static final String PROFILES = "profiles";
     static final String CONDITIONS = "conditions";
-    static final String ATTRIBUTES = "attributes";
     static final String PARAMS = "params";
     static final String BEFORE = "before";
     static final String REFERRAL_ROW = "referral";
@@ -266,10 +265,9 @@ public final class ReferralProcesses {
                     .where(new QueryPredicate.Eq("userId", ctx.request().actorId())).limit(1).build(), STAFF),
                 QueryEntities.query(QbAccounts.defaultDataset(QbAccounts.PROFILE), ctx -> EntityQuery.builder()
                     .where(new QueryPredicate.In("userId", profileIds(ctx))).limit(2).build(), PROFILES),
-                AudienceRows.conditions(ReferralProcesses::linkPublication, CONDITIONS),
-                AudienceRows.callers(ATTRIBUTES)))
-            // Q119r: what the derived criteria read, only when the conditions name one.
-            .steps(b -> AudienceRows.loadDerived(b, CONDITIONS))
+                AudienceRows.conditions(ReferralProcesses::linkPublication, CONDITIONS)))
+            // Only when the publication has conditions.
+            .steps(b -> AudienceRows.match(b, ReferralProcesses::linkPublication, CONDITIONS))
             .step("Load the sponsor's ban and the caller's passes with the sponsor", QueryEntities.<ProcessContext>all(
                 ban(ctx -> cardValue(ctx, "publisherId")),
                 passes(ctx -> ctx.request().actorId(), ctx -> cardValue(ctx, "publisherId"))))
@@ -315,8 +313,7 @@ public final class ReferralProcesses {
             QbParams.count(params, QbParams.REFERRAL_PER_REFERRER_DAILY),
             QbParams.count(params, QbParams.REFERRAL_PER_REFERRER_TOTAL),
             !list(ctx, PASSES).isEmpty(), myProfile == null ? null : instant(myProfile.get("createdAt")),
-            AudienceRows.matches(list(ctx, CONDITIONS), list(ctx, ATTRIBUTES), AudienceRows.derived(ctx),
-                ctx.opTime()),
+            AudienceRows.matches(ctx, CONDITIONS),
             refereeCountry, country(ctx, referrer), ctx.opTime()));
         if (refusal != null) {
             Instant expires = mine != null && QbReferrals.REFERRED.equals(mine.get("status"))

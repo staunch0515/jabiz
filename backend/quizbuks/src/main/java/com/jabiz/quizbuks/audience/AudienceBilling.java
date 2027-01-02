@@ -44,7 +44,7 @@ public final class AudienceBilling {
     }
 
     /**
-     * @param ruleKey      the rule the criterion is managed and priced as ({@link AudienceCriteria#ruleOf})
+     * @param ruleKey      the rule the criterion is managed and priced as ({@link AudienceCatalog#ruleOf})
      * @param criterionKey a charged criterion the publication uses (a custom item's own key; the rule's for the others)
      * @param dailyPrice   the rule's daily price
      */
@@ -98,7 +98,7 @@ public final class AudienceBilling {
         List<Item> items = new ArrayList<>();
         BigDecimal perDay = BigDecimal.ZERO;
         for (String key : used) {
-            String ruleKey = AudienceCriteria.ruleOf(key);
+            String ruleKey = AudienceCatalog.ruleOf(key);
             Rule rule = rules.getOrDefault(ruleKey, Rule.DEFAULT);
             if (!rule.billable()) {
                 continue;
@@ -115,6 +115,6 @@ public final class AudienceBilling {
     /** The keys of a publication's criteria whose rule is closed (the save refuses them). */
     public static List<String> closed(Collection<String> usedKeys, Map<String, Rule> rules) {
         return new LinkedHashSet<>(usedKeys).stream()
-            .filter(key -> !rules.getOrDefault(AudienceCriteria.ruleOf(key), Rule.DEFAULT).enabled()).toList();
+            .filter(key -> !rules.getOrDefault(AudienceCatalog.ruleOf(key), Rule.DEFAULT).enabled()).toList();
     }
 }

@@ -1,0 +1,14 @@
+[
+  {
+    "says": "Holds this achievement of the platform's, not revoked; the same one of a Sponsor's is none.",
+    "asks": {"options": ["gold"]},
+    "meets": [
+      {"awards": [{"of": "platform", "name": "gold"}]}
+    ],
+    "not": [
+      {"awards": [{"of": "me", "name": "gold"}]},
+      {"awards": [{"of": "platform", "name": "gold", "revoked": true}]},
+      {}
+    ]
+  }
+]

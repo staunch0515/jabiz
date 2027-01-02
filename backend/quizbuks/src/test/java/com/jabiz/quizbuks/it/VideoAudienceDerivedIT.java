@@ -3,7 +3,6 @@ package com.jabiz.quizbuks.it;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.achievement.AchievementProcesses;
 import com.jabiz.quizbuks.asset.AssetProcesses;
-import com.jabiz.quizbuks.audience.AudienceCriteria;
 import com.jabiz.quizbuks.block.BlockProcesses;
 import com.jabiz.quizbuks.play.VideoViews;
 import com.jabiz.quizbuks.publishing.VideoPublications;
@@ -72,13 +71,13 @@ class VideoAudienceDerivedIT extends VideoAudienceItSupport {
         matchedOnly("the account's language", liveVideoFor(sponsor, condition("language", List.of("ja"), null, null)),
             taker(fresh), taker(friend));
         matchedOnly("how many passed", liveVideoFor(sponsor, condition("passes", null, 2,
-            AudienceCriteria.MAX_PASSES)), taker(friend), taker(fresh));
+            1000)), taker(friend), taker(fresh));
         matchedOnly("the platform's achievement", liveVideoFor(sponsor, condition("platformAchievement",
             List.of(platformFriend), null, null)), taker(friend), taker(fresh));
         // A scholar since this month: of those of at least a month none, of those of any time every one.
-        String veterans = liveVideoFor(sponsor, condition("tenure", null, 1, AudienceCriteria.MAX_TENURE_MONTHS));
+        String veterans = liveVideoFor(sponsor, condition("tenure", null, 1, 120));
         sees("a scholar for a month", taker(fresh), veterans, false, false, VideoViewRules.NOT_VISIBLE);
-        String anyTime = liveVideoFor(sponsor, condition("tenure", null, 0, AudienceCriteria.MAX_TENURE_MONTHS));
+        String anyTime = liveVideoFor(sponsor, condition("tenure", null, 0, 120));
         sees("a scholar of any time", taker(fresh), anyTime, true, true, VideoViewRules.COUNTED);
     }
 }

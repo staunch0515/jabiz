@@ -2,7 +2,6 @@ package com.jabiz.quizbuks.it;
 
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.audience.AudienceCodes;
-import com.jabiz.quizbuks.audience.AudienceMatch;
 import com.jabiz.quizbuks.audience.QbAudience;
 import com.jabiz.quizbuks.setup.QbRoles;
 import com.jabiz.runtime.test.TestTokens;
@@ -23,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Customer matching (docs/quizbuks/plans/Q47-audience.md): what takers tell of themselves, a draft's conditions, the
  * feed, the page and the start that follow them, and the count a sponsor is given: rounded, of their own drafts only,
- * agreeing with {@link AudienceMatch}.
+ * agreeing with {@code qb.system.audience-match}, which a start asks.
  */
 class AudienceIT extends PlayItSupport {
 
@@ -185,7 +184,7 @@ class AudienceIT extends PlayItSupport {
     }
 
     @Test
-    void theTemplatesCountAgreesWithTheJavaMatch() {
+    void theCountAgreesWithAskingEachTaker() {
         String sponsor = newSponsor("s-aud-agree");
         String token = sponsorToken(sponsor);
         int year = clock.instant().atZone(ZoneOffset.UTC).getYear();
@@ -227,44 +226,9 @@ class AudienceIT extends PlayItSupport {
             params.put("publisherId", sponsor);
             Object counted = items("qb.system.audience-count", auditor, Map.of("params", params)).getFirst()
                 .get("takers");
-            assertThat(((Number) counted).longValue()).as(String.valueOf(set)).isEqualTo(javaCount(publicationId,
-                sponsor, year));
+            assertThat(((Number) counted).longValue()).as(String.valueOf(set)).isEqualTo(
+                matchedOneByOne(publicationId, sponsor));
         }
-    }
-
-    /** The Java match over every complete, unbanned profile (in a GLOBAL publication's reach: all of them). */
-    private static long javaCount(String publicationId, String sponsor, int year) {
-        List<AudienceMatch.ConditionRow> conditions = query("SELECT criterion_key, value_code, min_value, max_value "
-            + "FROM qb_publication_criterion WHERE publication_id = ?::uuid", publicationId).stream()
-            .map(row -> new AudienceMatch.ConditionRow((String) row.get("criterion_key"),
-                (String) row.get("value_code"), integer(row.get("min_value")), integer(row.get("max_value"))))
-            .toList();
-        long count = 0;
-        for (Map<String, Object> profile : latest("qb_profile_version", "profile_id", "country_code IS NOT NULL")) {
-            String userId = (String) profile.get("user_id");
-            if (userId.equals(sponsor) || !canAnswer(userId)) {
-                continue;
-            }
-            List<AudienceMatch.ProfileRow> rows = query("SELECT criterion_key, value_code, value_number "
-                + "FROM qb_profile_attribute WHERE user_id = ?", userId).stream()
-                .map(row -> new AudienceMatch.ProfileRow((String) row.get("criterion_key"),
-                    (String) row.get("value_code"), integer(row.get("value_number")))).toList();
-            if (AudienceMatch.matches(conditions, rows, year)) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    /** An enabled account with a verified address, as the count template asks. */
-    private static boolean canAnswer(String userId) {
-        List<Map<String, Object>> users = latest("sec_user_version", "user_id", "user_id = '" + userId + "'");
-        if (users.isEmpty()) {
-            return false;
-        }
-        Map<String, Object> user = users.getFirst();
-        return Boolean.TRUE.equals(user.get("enabled")) && user.get("verified_email") != null
-            && String.valueOf(user.get("verified_email")).equalsIgnoreCase(String.valueOf(user.get("email")));
     }
 
     private static Integer integer(Object value) {

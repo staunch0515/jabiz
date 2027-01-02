@@ -1,0 +1,16 @@
+{
+  "key": "topicLevel",
+  "order": 155,
+  "name": {"zh": "某个主题的近期水平", "en": "Recent level in a topic", "ja": "あるトピックの最近の実力"},
+  "group": "platform",
+  "source": "COMPUTED",
+  "kind": "PARAMS",
+  "params": [
+    {"name": "topic", "type": "VALUE", "values": {"template": "qb.sponsor.audience-topics", "kind": "TOPIC"}, "label": {"zh": "主题", "en": "Topic", "ja": "トピック"}},
+    {"name": "days", "type": "NUMBER", "min": 7, "max": 365, "default": 90, "label": {"zh": "看最近多少天", "en": "Over the last … days", "ja": "直近の日数"}, "unit": {"zh": "天", "en": "days", "ja": "日"}},
+    {"name": "passed", "type": "NUMBER", "min": 1, "max": 50, "default": 3, "label": {"zh": "至少合格", "en": "Passed at least", "ja": "合格の回数（以上）"}, "unit": {"zh": "次", "en": "times", "ja": "回"}},
+    {"name": "average", "type": "NUMBER", "min": 0, "max": 100, "default": 80, "label": {"zh": "平均得分至少", "en": "Average score at least", "ja": "平均得点（以上）"}, "unit": {"zh": "分（满分 100）", "en": "of 100", "ja": "点（100点満点）"}}
+  ],
+  "summary": {"zh": "{topic}：最近 {days} 天至少合格 {passed} 次，平均 {average} 分以上", "en": "{topic}: passed at least {passed} times in the last {days} days, averaging {average} of 100 or more", "ja": "{topic}：直近{days}日で{passed}回以上合格、平均{average}点以上"},
+  "reads": {"QbTopic": {"caller": "default", "everybody": "default"}, "QbAttempt": {"caller": "taker", "everybody": "default"}, "QbPublicationCard": {"caller": "default", "everybody": "default"}}
+}

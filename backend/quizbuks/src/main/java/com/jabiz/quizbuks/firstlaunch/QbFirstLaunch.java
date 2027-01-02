@@ -8,7 +8,7 @@ import com.jabiz.firstlaunch.FirstLaunchResults;
 import com.jabiz.firstlaunch.FirstLaunchStep;
 import com.jabiz.i18n.MessageCatalog;
 import com.jabiz.quizbuks.achievement.AchievementProcesses;
-import com.jabiz.quizbuks.audience.AudienceCriteria;
+import com.jabiz.quizbuks.audience.AudiencePlugins;
 import com.jabiz.quizbuks.audience.AudiencePricingProcesses;
 import com.jabiz.quizbuks.fee.DistributionPrices;
 import com.jabiz.quizbuks.fee.ExposurePrices;
@@ -53,6 +53,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
 
 /**
  * QuizBuks's part of the first launch (F-LAUNCH, docs/quizbuks/plans/impl/F-LAUNCH.md sections 2.3 and 7.2): reads
@@ -550,7 +551,8 @@ public class QbFirstLaunch implements FirstLaunchHandler {
             long minimum = QbFirstLaunchConfig.Prices.decimal(prices.audience(), "minimumFee").longValueExact();
             steps.add(FirstLaunchStep.run(step + ":price:audience", AudiencePricingProcesses.PRICES_SET,
                 results -> new AudiencePricingProcesses.PricesInput(operatorId(results, step), minimum,
-                    AudienceCriteria.RULE_KEYS.stream()
+                    Stream.concat(AudiencePlugins.ALL.stream().map(AudiencePlugins.Plugin::key),
+                        SEEDED_CONDITIONS.stream())
                         .map(rule -> new AudiencePricingProcesses.PriceInput(rule, daily)).toList(), PRICE_REASON))
                 .describedAs("Audience price list of the operator " + operator.name()));
         }
@@ -569,6 +571,9 @@ public class QbFirstLaunch implements FirstLaunchHandler {
     private static String operatorStep(QbFirstLaunchConfig.Operator operator) {
         return "qb:operator:" + operator.key();
     }
+
+    /** The conditions kept as data that a new system comes with (the migration V192). */
+    private static final List<String> SEEDED_CONDITIONS = List.of("age", "gender", "occupation", "interest");
 
     /**
      * The money switches with the value the run puts into effect ({@link FirstLaunchSwitches.Row#valueAtLaunch}): their

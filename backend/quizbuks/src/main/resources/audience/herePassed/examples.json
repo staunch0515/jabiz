@@ -1,0 +1,15 @@
+[
+  {
+    "says": "Passed this Sponsor's quiz.",
+    "asks": {"options": ["quiz:a", "quiz:b"]},
+    "meets": [
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true}]},
+      {"attempts": [{"of": "me", "quiz": "b", "passed": true}]}
+    ],
+    "not": [
+      {"attempts": [{"of": "me", "quiz": "a", "passed": false}]},
+      {"attempts": [{"of": "other", "quiz": "a", "passed": true}]},
+      {}
+    ]
+  }
+]

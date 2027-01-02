@@ -144,7 +144,6 @@ public final class AttemptProcesses {
     static final String START_COUNTER = "play.startCounter";
     static final String WALLET = "play.wallet";
     static final String CONDITIONS = "play.conditions";
-    static final String ATTRIBUTES = "play.attributes";
     static final String VIEWS = "play.views";
     static final String ATTEMPT = "play.attempt";
     static final String NEW = "play.new";
@@ -278,18 +277,17 @@ public final class AttemptProcesses {
                     QueryEntities.query(QbPublications.defaultDataset(QbPublications.PUBLICATION),
                         ctx -> EntityQuery.builder().where(new QueryPredicate.In("publicationId",
                             ids(ctx.get(PUB_KEY)))).limit(1).build(), PUBLICATION),
-                    // Q47: the publication's conditions and the caller's attributes, in the same statement (the
-                    // statement budget stays); conditions are frozen with the publication, so not read again.
+                    // Q47: the publication's conditions, in the same statement (the statement budget stays);
+                    // conditions are frozen with the publication, so not read again.
                     AudienceRows.conditions(ctx -> ctx.get(PUB_KEY), CONDITIONS),
-                    AudienceRows.callers(ATTRIBUTES),
                     // F-S8: whether the caller has any block (one row at most), in the same statement.
                     com.jabiz.quizbuks.block.BlockStart.any(),
                     // Q123a: the scholar gate's parameter (one row at most), in the same statement; Q124: with the
                     // gate quiz's, and the push code's row when the App sends one (none otherwise).
                     ScholarGate.param(),
                     SponsorGate.code(ctx -> ctx.get(INPUT) instanceof PublicationRef ref ? ref.pushCode() : null)))
-                // Q119r: what the derived criteria read, only when the conditions name one (no statement otherwise).
-                .steps(b -> AudienceRows.loadDerived(b, CONDITIONS))
+                // Only when the publication has conditions (no statement otherwise).
+                .steps(b -> AudienceRows.match(b, ctx -> ctx.get(PUB_KEY), CONDITIONS))
                 .steps(b -> PlaySteps.loadRegions(b, ctx -> ctx.request().actorId()))
                 // Q51: an attempt keeps the version it started with, whichever the publication has switched to since;
                 // a new one takes the card's (checked again against the card read under the lock).
@@ -576,8 +574,7 @@ public final class AttemptProcesses {
         // A channel's publication has no conditions and its takers no profile (ChannelPlay reads neither): never asked.
         // F-S4a: a Sponsor answering a challenge has no Taker's profile either (those processes went in Q125c).
         if (!ctx.contains(ON_BEHALF_OF) && PublisherKind.sponsor(card.get("publisherKind")) && !PlaySteps.invited(card)
-            && !AudienceRows.matches(PlaySteps.list(ctx, CONDITIONS),
-            PlaySteps.list(ctx, ATTRIBUTES), AudienceRows.derived(ctx), ctx.opTime())) {
+            && !AudienceRows.matches(ctx, CONDITIONS)) {
             ctx.reject(new com.jabiz.entity.Violation("publicationId", AudienceCodes.NOT_MATCHED, "The caller's "
                 + "profile does not meet the publication's conditions", Map.of("publicationId",
                 String.valueOf(ctx.get(PUB_KEY)))));

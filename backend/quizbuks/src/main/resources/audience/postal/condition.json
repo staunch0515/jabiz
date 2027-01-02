@@ -1,0 +1,11 @@
+{
+  "key": "postal",
+  "order": 20,
+  "name": {"zh": "邮编", "en": "Postal code", "ja": "郵便番号"},
+  "group": "profile",
+  "source": "PROFILE",
+  "kind": "OPTIONS",
+  "multiple": false,
+  "pattern": "US:[0-9]{5}|JP:[0-9]{7}|CN:[0-9]{6}|(?!US|JP|CN)[A-Z]{2}:[A-Z0-9]{3,10}",
+  "display": "postal"
+}
