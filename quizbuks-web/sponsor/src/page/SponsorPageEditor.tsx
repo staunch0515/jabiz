@@ -32,7 +32,9 @@ import { SectionOutline, type EditorSection, type SectionMark } from '../editor/
 import { SPONSOR } from '../messages'
 import { readMyProducts } from '../products/api'
 import { SPONSOR_QUERY, useMySponsor } from '../profile/api'
+import { PackLine } from '../profile/PackLine'
 import { profilePath } from '../profile/paths'
+import { TransferTools } from '../profile/TransferTools'
 import {
   CONTENT_LANGUAGES,
   contentLanguageOf,
@@ -236,10 +238,13 @@ export function SponsorPagePage() {
       </div>
     )
   }
+  // Outside the form too: a file being imported goes on when a newer revision starts the form again.
   return (
-    <PublicPageForm key={`${page.data?.revision ?? 0}-${sponsor.data?.revision ?? 0}`} page={page.data}
-      sponsor={sponsor.data} fallback={contentLanguageOf(i18n.language)} open={open} setOpen={setOpen}
-      done={done} setDone={setDone} />
+    <TransferTools>
+      <PublicPageForm key={`${page.data?.revision ?? 0}-${sponsor.data?.revision ?? 0}`} page={page.data}
+        sponsor={sponsor.data} fallback={contentLanguageOf(i18n.language)} open={open} setOpen={setOpen}
+        done={done} setDone={setDone} />
+    </TransferTools>
   )
 }
 
@@ -683,6 +688,7 @@ function Editor({ page, sponsor, stored, draft, setDraft, offered, others, open,
           submit.mutate()
         }} onCopied={setDone} />
       <PageAlerts page={page} />
+      <PackLine />
       {save.isError && failedAt.length > 0 && (
         <Alert variant="destructive" data-testid="s33-save-failed"><AlertDescription>
           {t('s33.save.failed', { sections: failedAt.map((key) => t(`s33.sections.${key}`)).join('、') })}

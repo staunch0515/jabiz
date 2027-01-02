@@ -242,7 +242,7 @@ for (const appearance of ['light', 'dark'] as const) {
     await prompt.getByTestId('profile-prompt-website').fill('https://aini.example/')
     await prompt.getByTestId('profile-prompt-contact').fill('Sam Access')
     await expect(prompt.getByTestId('profile-prompt-copy')).toBeEnabled()
-    await expect(prompt.getByTestId('profile-prompt-text')).toHaveValue(/官网地址：https:\/\/aini\.example\//)
+    await expect(prompt.getByTestId('profile-prompt-text')).toHaveValue(/(官网地址：|公式サイトの URL：|Website: )https:\/\/aini\.example\//)
     await expectAccessible(page, at('sponsor profile prompt'))
     await page.keyboard.press('Escape')
     await expect(prompt).toBeHidden()

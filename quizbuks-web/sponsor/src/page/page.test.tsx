@@ -138,6 +138,22 @@ describe('the public page (Q119g, board S33)', () => {
     expect(SPONSOR_PAGE_PATH).toBe('/company/page')
   })
 
+  // The requester, 2027-01-02: the prompt for an AI was looked for here, on the page it writes.
+  it('has the profile package at the top: export, import and the prompt for an AI', async () => {
+    await changeLanguage('zh')
+    server({ page: PUBLISHED })
+    renderPage()
+    const pack = await screen.findByTestId('company-pack')
+    expect(within(pack).getAllByRole('button').filter((button) => button.dataset.slot !== 'info-tip')
+      .map((button) => button.textContent)).toEqual(['导出', '导入', '给 AI 的提示词'])
+    expect(pack.compareDocumentPosition(screen.getByTestId('sponsor-page-form')))
+      .toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(screen.getByTestId('profile-import-file')).toBeInTheDocument()
+    await userEvent.click(within(pack).getByTestId('profile-prompt'))
+    const dialog = await screen.findByTestId('profile-prompt-dialog')
+    expect((within(dialog).getByTestId('profile-prompt-text') as HTMLTextAreaElement).value).toContain('- 官网地址：')
+  })
+
   it('shows the line, the outline, the five sections, this month\'s views and the preview as drawn', async () => {
     await changeLanguage('zh')
     server({ page: PUBLISHED, products: [PRODUCT], views: [3, 4, 5] })
