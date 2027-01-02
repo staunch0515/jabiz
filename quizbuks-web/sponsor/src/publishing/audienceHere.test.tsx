@@ -6,6 +6,7 @@ import i18next from 'i18next'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Condition } from '../qb/audience'
+import { CATALOG_PATH, catalogRows } from '../test/audienceCatalog'
 import { AudienceConditions, AudienceCountLine, useConditionLine } from './AudienceConditions'
 
 // P30 (board S11 「＋ 加条件」): the group 「在我这里」 and its five items, the 学者资料 items in the board's order (S11-2),
@@ -40,6 +41,7 @@ function serve(own: unknown[] | 'fail' = OWN) {
       : new Request(new URL(String(input), window.location.origin), { method: init?.method, body: init?.body })
     const path = decodeURIComponent(new URL(request.url, window.location.origin).pathname)
     asked.push(path)
+    if (path === CATALOG_PATH) return json(200, { items: catalogRows(), offset: 0, limit: 500 })
     if (path === '/api/queries/qb.sponsor.audience-here-values') {
       return own === 'fail' ? json(500, { detail: 'down' }) : json(200, { items: own, offset: 0, limit: 1000 })
     }
@@ -80,6 +82,7 @@ describe('「在我这里」 (P30, board S11)', () => {
   it('is a group of its own between 学者资料 and 在好好学习吧, and 学者资料 is in the board\'s order', async () => {
     serve()
     renderBuilder([])
+    await screen.findByTestId('audience-city-on')
     const groups = within(screen.getByTestId('audience-add')).getAllByRole('group')
       .map((group) => group.getAttribute('aria-label') ?? group.textContent)
     expect(groups.indexOf('学者资料')).toBeLessThan(groups.indexOf('在我这里'))
@@ -96,7 +99,7 @@ describe('「在我这里」 (P30, board S11)', () => {
     serve()
     const changes = vi.fn()
     renderBuilder([], changes)
-    await userEvent.click(screen.getByTestId('audience-hereAnswers-on'))
+    await userEvent.click(await screen.findByTestId('audience-hereAnswers-on'))
     expect(changes).toHaveBeenLastCalledWith([{ key: 'hereAnswers', min: 1, max: 1000 }])
     expect(screen.getByTestId('audience-hereAnswers-cmp')).toHaveTextContent('至少')
     await userEvent.click(screen.getByTestId('audience-hereTier-on'))
@@ -114,6 +117,7 @@ describe('「在我这里」 (P30, board S11)', () => {
       { key: 'hereAchievement', options: [TEA_FRIEND] },
     ], changes)
     const row = (key: string) => screen.getByTestId(`audience-${key}`)
+    await screen.findByTestId('audience-hereAnswered')
     await waitFor(() => expect(row('hereAnswered')).toHaveTextContent('答过某个知识问答在我这里包含任一一片叶子背后的山'))
     expect(row('herePassed')).toHaveTextContent('合格过某个知识问答在我这里包含任一冷泡入门')
     expect(row('hereAnswers')).toHaveTextContent('在这里答完几次在我这里至少3 次')
@@ -125,7 +129,7 @@ describe('「在我这里」 (P30, board S11)', () => {
     await expectAccessible(container)
 
     // The levels of the Sponsor's tier graph, in its order; one more is any of them (kept in the graph's order).
-    await userEvent.click(screen.getByTestId('audience-hereTier-values'))
+    await userEvent.click(await screen.findByTestId('audience-hereTier-values'))
     const tiers = await screen.findByTestId('audience-hereTier-editor')
     expect(within(tiers).getAllByRole('checkbox').map((box) => box.getAttribute('aria-label')
       ?? box.closest('label')?.textContent ?? box.parentElement?.textContent)).toEqual(['茶客', '中级茶客', '高级茶客'])
@@ -143,6 +147,7 @@ describe('「在我这里」 (P30, board S11)', () => {
   it('shows each value once when the names arrive after the row (two 「…」 do not leave a stale chip)', async () => {
     serve()
     renderBuilder([{ key: 'hereTier', options: [MIDDLE, SENIOR] }])
+    await screen.findByTestId('audience-hereTier')
     const chips = () => [...screen.getByTestId('audience-hereTier-values').querySelectorAll('span')].map((c) => c.textContent)
     await waitFor(() => expect(chips()).toEqual(['中级茶客', '高级茶客']))
   })
@@ -150,6 +155,7 @@ describe('「在我这里」 (P30, board S11)', () => {
   it('lists the levels low to high, as the tier graph has them, whatever order they were stored in (review of #1020)', async () => {
     serve()
     renderBuilder([{ key: 'hereTier', options: [SENIOR, MIDDLE] }, { key: 'hereAnswered', options: [COLD, LEAF] }])
+    await screen.findByTestId('audience-hereTier')
     const chips = (key: string) => [...screen.getByTestId(`audience-${key}-values`).querySelectorAll('span')]
       .map((c) => c.textContent)
     await waitFor(() => expect(chips('hereTier')).toEqual(['中级茶客', '高级茶客']))
@@ -161,7 +167,7 @@ describe('「在我这里」 (P30, board S11)', () => {
     serve([])
     renderBuilder([{ key: 'hereTier', options: [] }, { key: 'hereAnswered', options: [] },
       { key: 'hereAchievement', options: [] }])
-    await userEvent.click(screen.getByTestId('audience-hereTier-values'))
+    await userEvent.click(await screen.findByTestId('audience-hereTier-values'))
     const none = await screen.findByTestId('audience-hereTier-none')
     expect(none).toHaveTextContent('还没有层级树')
     expect(within(none).getByRole('link')).toHaveAttribute('href', '/skills')
@@ -176,7 +182,7 @@ describe('「在我这里」 (P30, board S11)', () => {
   it('says when the values could not be read', async () => {
     serve('fail')
     renderBuilder([{ key: 'hereTier', options: [SENIOR] }])
-    await userEvent.click(screen.getByTestId('audience-hereTier-values'))
+    await userEvent.click(await screen.findByTestId('audience-hereTier-values'))
     const editor = await screen.findByTestId('audience-hereTier-editor')
     expect(await within(editor).findByRole('alert')).toHaveTextContent('没能读出')
   })

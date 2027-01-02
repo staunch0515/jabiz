@@ -1,3 +1,4 @@
+import { CATALOG_PATH, catalogRows } from '../../test/audienceCatalog'
 import { noteVideoShape } from '../../qb/videoShape'
 import { changeLanguage, configureClient, session } from '@jabiz/client'
 import { expectAccessible } from '@jabiz/ui/testing'
@@ -81,6 +82,7 @@ function server(over: Over = {}) {
       return json(200, { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: true, appPath: '/',
         sessionPersistence: 'tab' })
     }
+    if (path === CATALOG_PATH) return json(200, { items: catalogRows(), offset: 0, limit: 500 })
     if (path === '/api/auth/oidc/providers') return json(200, [])
     if (path === '/api/auth/me') {
       return json(200, { userId: 'u2', displayName: 'Sara', email: 'sara@example.com', roles: ['QB_SPONSOR'],

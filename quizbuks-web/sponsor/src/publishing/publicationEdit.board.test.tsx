@@ -3,6 +3,7 @@ import { expectAccessible } from '@jabiz/ui/testing'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CATALOG_PATH, catalogRows } from '../test/audienceCatalog'
 import App from '../App'
 import '../messages'
 import { tipText } from '../test/infoTips'
@@ -54,6 +55,8 @@ function server(over: Over = {}) {
     if (over.hold?.includes(path)) return new Promise<Response>(() => {})
     if (over.fail?.includes(path)) return json(500, { title: 'boom' })
     switch (path) {
+      case CATALOG_PATH:
+        return json(200, { items: catalogRows(), offset: 0, limit: 500 })
       case '/api/auth/entries/sponsor':
         return json(200, { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: true, appPath: '/',
           sessionPersistence: 'tab' })
@@ -355,7 +358,7 @@ describe('board S11 编辑发布（草稿）', () => {
     expect(within(within(add).getByRole('group', { name: '在我这里' })).getAllByRole('button').map((b) => b.textContent))
       .toEqual(['答过某个知识问答', '合格过某个知识问答', '在这里答完几次', expect.stringMatching(/^是我的哪一层/), '有我的某个成就'])
     expect(within(within(add).getByRole('group', { name: '在好好学习吧' })).getAllByRole('button').map((b) => b.textContent))
-      .toEqual(['成为学者多久', '一共合格几次', '有平台的某个成就'])
+      .toEqual(['成为学者多久', '一共合格几次', '有平台的某个成就', '某个主题的近期水平'])
     expect(within(add).getByTestId('audience-add-custom')).toHaveTextContent('每周喝几次茶新建一个项目')
     // Q119r: searching hides the groups (and headings) with nothing found; none found says so.
     await userEvent.type(within(add).getByTestId('audience-find'), '合格')

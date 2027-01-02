@@ -1,150 +1,140 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { textIn } from '../criteria/api'
 import { runQuery } from '@jabiz/client'
-import { criterionOf, type Condition } from '../qb/audience'
-import { AUDIENCE } from '../qb/ids'
+import { criterionOfItem, isCustomKey, textIn, type CustomItem } from '../criteria/api'
+import { readCatalog, type Condition, type Criterion, type Texts, type Values } from '../qb/audience'
 import { cityName, cityOfKey } from '../qb/cities'
 import { postalText } from '../qb/postal'
-import { QB } from '../qb/messages'
 import { SPONSOR } from '../messages'
 import { useMySponsor } from '../profile/api'
+// The values' join (rows.publication.itemsJoin).
+import '../rows/messages'
 
-/** The query of the platform's achievements (`qb.sponsor.platform-achievements`), shared by the editor and the lines. */
-export const PLATFORM_ACHIEVEMENTS_QUERY = ['audience', 'platform-achievements'] as const
+/** The query of the conditions there are (`qb.sponsor.audience-catalog`), shared by every page that names one. */
+export const CATALOG_QUERY = ['audience', 'catalog'] as const
 
-/**
- * Q119r: an achievement of the platform a condition 「有平台的某个成就」 may name: its names by language and the language
- * the official Sponsor wrote them in (`original`, the three languages), what a name is shown in when it has none in the
- * interface language.
- */
-export interface PlatformAchievement {
-  achievementId: string
-  name: Record<string, string>
-  original: string | null
-}
+/** Every condition there is, in headquarters' order. */
+export const useCatalog = () => useQuery({ queryKey: CATALOG_QUERY, queryFn: readCatalog, staleTime: 60_000 })
 
-/** The platform's achievements in use (the official Sponsor's); none while headquarters name no official Sponsor. */
-export async function readPlatformAchievements(): Promise<PlatformAchievement[]> {
-  return (await runQuery<Record<string, unknown>>(AUDIENCE.platformAchievements, { params: {}, limit: 1000 })).items
-    .map((row) => ({ achievementId: String(row.achievementId), name: json(row.name) ?? {},
-      original: row.original == null ? null : String(row.original) }))
-}
-
-/** Q119r: the platform's achievements, read once while `enabled` (a condition names them, or a line may). */
-export function usePlatformAchievements(enabled: boolean) {
-  return useQuery({ queryKey: PLATFORM_ACHIEVEMENTS_QUERY, queryFn: readPlatformAchievements, staleTime: 5 * 60_000,
-    enabled })
-}
-
-/** P30 (「在我这里」): a quiz, tier level or achievement of the Sponsor's own a condition may name. */
-export interface HereValue {
-  kind: 'QUIZ' | 'TIER' | 'ACHIEVEMENT'
+/** One value of a list a condition names: a quiz, a level, an achievement, a topic. */
+export interface Value {
+  kind: string
   id: string
-  /** A quiz's title; a level's or an achievement's names by language. */
-  name: string | Record<string, string>
-  /** A level's graph and its names by language. */
-  treeId: string | null
-  treeName: Record<string, string> | null
+  /** A quiz's title; the others' names by language. */
+  name: string | Texts
+  /** The language its owner wrote it in; absent: the Sponsor's own. */
+  original: string | null
+  /** A level's graph, by language. */
+  treeName: Texts | null
 }
 
-/** The query of the Sponsor's own values (`qb.sponsor.audience-here-values`), shared by the editors and the lines. */
-export const HERE_VALUES_QUERY = ['audience', 'here-values'] as const
-
-/** The criterion's kind of value. */
-export const HERE_KIND: Record<string, HereValue['kind']> = {
-  hereAnswered: 'QUIZ', herePassed: 'QUIZ', hereTier: 'TIER', hereAchievement: 'ACHIEVEMENT',
-}
-
-function json(value: unknown): Record<string, string> | null {
+function json(value: unknown): Texts | null {
   if (value == null) return null
-  if (typeof value === 'object') return value as Record<string, string>
+  if (typeof value === 'object') return value as Texts
   try {
     const parsed: unknown = JSON.parse(String(value))
-    return parsed && typeof parsed === 'object' ? parsed as Record<string, string> : null
+    return parsed && typeof parsed === 'object' ? parsed as Texts : null
   } catch {
     return null
   }
 }
 
-/** Reads the Sponsor's quizzes, tier levels and achievements, in their order. */
-export async function readHereValues(): Promise<HereValue[]> {
-  const rows = (await runQuery<Record<string, unknown>>(AUDIENCE.hereValues, { params: {}, limit: 1000 })).items
-  return rows.map((row) => {
-    const kind = String(row.kind) as HereValue['kind']
-    return { kind, id: String(row.valueId),
-      name: kind === 'QUIZ' ? String(row.name ?? '') : json(row.name) ?? {},
-      treeId: row.treeId == null ? null : String(row.treeId), treeName: json(row.treeName) }
-  })
+/** Reads a list of values (`Values.template`), in its own order. */
+export async function readValues(template: string): Promise<Value[]> {
+  const rows = (await runQuery<Record<string, unknown>>(template, { params: {}, limit: 1000 })).items
+  return rows.map((row) => ({ kind: String(row.kind), id: String(row.valueId), name: json(row.name) ?? String(row.name ?? ''),
+    original: row.original == null ? null : String(row.original), treeName: json(row.treeName) }))
 }
 
-/** P30: the Sponsor's own values, read once while `enabled` (a 「在我这里」 condition names them, or may). */
-export function useHereValues(enabled: boolean) {
-  return useQuery({ queryKey: HERE_VALUES_QUERY, queryFn: readHereValues, staleTime: 60_000, enabled })
-}
+/** The query of a list of values, shared by the editors and the lines. */
+export const valuesQuery = (template: string) => ['audience', 'values', template] as const
 
-/**
- * The chosen values in the Sponsor's own order (S11, review of #1020): a tier graph's levels low to high (on a 层级树
- * the order is the meaning, as on S10's tag), quizzes and achievements as listed. Values not (yet) read keep their place
- * after the known ones.
- */
-export function inHereOrder(key: string, options: readonly string[], values: readonly HereValue[] | undefined): string[] {
-  const kind = HERE_KIND[key]
-  if (!kind || !values) return [...options]
-  const place = new Map(values.filter((value) => value.kind === kind).map((value, index) => [value.id, index]))
-  return [...options].sort((a, b) => (place.get(a) ?? Infinity) - (place.get(b) ?? Infinity))
+/** The special names a condition's `display` gives its options. */
+const DISPLAYED: Record<string, (code: string, lang: string) => string> = {
+  city: (code, lang) => {
+    const city = cityOfKey(code)
+    return city ? cityName(city, lang) : code.slice(code.indexOf(':') + 1)
+  },
+  postal: (code) => postalText(code),
 }
 
 /**
- * A value's name in the page's language, else as the Sponsor wrote it: the values are all their own, `original` their
- * language (`QbSponsor.language`).
+ * How conditions read, the same in the builder's chips, the closed section's line, the summary and the fee: which
+ * condition a key is (the catalogue's, or one of the Sponsor's own items), its name and its values, all from the
+ * condition's own description. An option is named by its description, its list or its `display`; a range is
+ * 「20 – 45 岁」 or its least 「6 个月」; a computed one its `summary` with the values filled in.
  */
-export const hereName = (value: HereValue, lang: string, original?: string | null) =>
-  typeof value.name === 'string' ? value.name : textIn(value.name, lang, original)
-
-/**
- * Q119r: how a built-in condition's values read, the same in the builder's chips, the closed section's line and the
- * summary: an option by its label (a city by the list's name in the page's language, an achievement by its name), a
- * range as 「20 – 45 岁」, and 「至少 N」's least as 「6 个月」 / 「3 次」.
- */
-export function useBuiltInValues(enabled = true, hereEnabled = enabled) {
+export function useConditionTexts(items: readonly CustomItem[] | undefined) {
   const { t, i18n } = useTranslation(SPONSOR)
-  const { t: tQb } = useTranslation(QB)
   const lang = i18n.language
-  const achievements = usePlatformAchievements(enabled)
-  const here = useHereValues(hereEnabled)
+  const catalog = useCatalog()
+  // The Sponsor's own texts read in the page's language, else as they wrote them.
   const own = useMySponsor().data?.language ?? null
-  const option = (key: string, code: string) => {
-    if (key === 'city') {
-      const city = cityOfKey(code)
-      return city ? cityName(city, lang) : code.slice(code.indexOf(':') + 1)
-    }
-    if (key === 'postal') return postalText(code)
-    if (key === 'platformAchievement') {
-      const found = achievements.data?.find((a) => a.achievementId === code)
-      return (found && textIn(found.name, lang, found.original)) || '…'
-    }
-    if (HERE_KIND[key]) {
-      const found = here.data?.find((value) => value.kind === HERE_KIND[key] && value.id === code)
-      return (found && hereName(found, lang, own)) || '…'
-    }
-    return tQb(`audience.${key}Options.${code}`)
+  const text = (texts: Texts | null | undefined, original?: string | null) => textIn(texts, lang, original ?? own)
+  const templates = [...new Set((catalog.data ?? []).flatMap((criterion) => [
+    ...(criterion.values ? [criterion.values.template] : []),
+    ...criterion.params.flatMap((param) => (param.values ? [param.values.template] : []))]))]
+  const read = useQueries({ queries: templates.map((template) => ({ queryKey: valuesQuery(template),
+    queryFn: () => readValues(template), staleTime: 60_000 })) })
+  /** A list's query state, and its values of the kind asked. */
+  const list = (values: Values) => {
+    const query = read[templates.indexOf(values.template)]
+    return { failed: query?.isError === true, values: query?.data?.filter((value) => value.kind === values.kind) }
   }
-  const unitOf = (key: string) => {
-    const atLeast = criterionOf(key)?.atLeast
-    return atLeast ? t(`publishing.audience.${atLeast}`) : t('publishing.audience.years')
+  const nameOf = (value: Value) => (typeof value.name === 'string' ? value.name : text(value.name, value.original))
+  const valueName = (values: Values, id: string) => {
+    const found = list(values).values?.find((value) => value.id === id)
+    return (found && nameOf(found)) || '…'
   }
-  /** The values of a condition, one string each (a range is one). */
+  const find = (key: string): Criterion | undefined => {
+    if (!isCustomKey(key)) return catalog.data?.find((criterion) => criterion.key === key)
+    const item = items?.find((i) => i.criterionKey === key)
+    return item && criterionOfItem(item)
+  }
+  /** What every item of the Sponsor's own is called together (「自定义项目」). */
+  const customName = () => text(catalog.data?.find((criterion) => criterion.kind === 'CUSTOM')?.name)
+  const label = (key: string) => {
+    const criterion = find(key)
+    return criterion ? text(criterion.name) : isCustomKey(key) ? customName() : '…'
+  }
+  /** Its name in the builder: board S11's 「是我的哪一层（茶客层级）」, the Sponsor's tier graphs named. */
+  const fullLabel = (criterion: Criterion) => {
+    const trees = criterion.values ? [...new Set((list(criterion.values).values ?? [])
+      .map((value) => text(value.treeName)).filter(Boolean))] : []
+    return trees.length === 0 ? text(criterion.name)
+      : t('publishing.audience.hereTierOf', { item: text(criterion.name), trees: trees.join(t('rows.publication.itemsJoin')) })
+  }
+  const option = (criterion: Criterion, code: string) => criterion.display && DISPLAYED[criterion.display]
+    ? DISPLAYED[criterion.display](code, lang)
+    : criterion.values ? valueName(criterion.values, code)
+      : text(criterion.options.find((each) => each.code === code)?.name) || code
+  /** The options in the order they are offered (a tier graph's levels low to high); unknown ones after them. */
+  const inOrder = (criterion: Criterion, options: readonly string[]) => {
+    const offered = criterion.values ? list(criterion.values).values?.map((value) => value.id)
+      : criterion.options.map((each) => each.code)
+    const place = new Map(offered?.map((code, index) => [code, index]))
+    return [...options].sort((a, b) => (place.get(a) ?? place.size) - (place.get(b) ?? place.size))
+  }
+  /** The values of a condition, one string each (a range is one, and so is a computation); none while it is not set. */
   const values = (condition: Condition): string[] => {
-    const criterion = criterionOf(condition.key)
-    if (criterion?.kind === 'SET' || condition.options) {
-      return inHereOrder(condition.key, condition.options ?? [], here.data).map((code) => option(condition.key, code))
+    const criterion = find(condition.key)
+    if (!criterion) return []
+    if (criterion.kind === 'SET') {
+      return inOrder(criterion, condition.options ?? []).map((code) => option(criterion, code))
     }
-    if (criterion?.atLeast) {
-      return condition.min == null ? [] : [t('publishing.audience.oneValue', { n: condition.min, unit: unitOf(condition.key) })]
+    if (criterion.kind === 'PARAMS') {
+      const given = condition.params ?? {}
+      if (criterion.params.some((param) => given[param.name] == null || given[param.name] === '')) return []
+      return [criterion.params.reduce((line, param) => line.replaceAll(`{${param.name}}`, () => (param.values
+        ? valueName(param.values, String(given[param.name])) : String(given[param.name]))), text(criterion.summary))]
     }
-    return condition.min == null || condition.max == null ? []
-      : [t('publishing.audience.rangeValue', { min: condition.min, max: condition.max, unit: unitOf(condition.key) })]
+    const { min, max } = condition
+    const unit = text(criterion.unit)
+    if (criterion.atLeast) return min == null ? [] : [t('publishing.audience.oneValue', { n: min, unit })]
+    return min == null || max == null ? [] : [t('publishing.audience.rangeValue', { min, max, unit })]
   }
-  return { option, values, achievements, here }
+  return { catalog: catalog.data, catalogFailed: catalog.isError, find, label, fullLabel, customName, option, values, inOrder, list,
+    nameOf, text }
 }
+
+export type ConditionTexts = ReturnType<typeof useConditionTexts>

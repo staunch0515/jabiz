@@ -3,6 +3,7 @@ import { expectAccessible } from '@jabiz/ui/testing'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { questionRows } from './test/audienceQuestions'
 import App from './App'
 import { ACCOUNT_SECURITY_PATH } from './pages/accountPaths'
 import { soundEnabled } from './qb/sound'
@@ -111,6 +112,8 @@ function server(me?: Me, providers: unknown[] = []) {
           idleTimeoutSeconds: 0 }) : json(401, {})
       case '/api/datasets/urn:jabiz:dataset:me:QbProfile/query':
         return json(200, { items: profile ? [{ id: 'p1', version: 1, attributes: profile }] : [], offset: 0, limit: 1 })
+      case '/api/queries/qb.app.audience-questions':
+        return json(200, { items: questionRows, offset: 0, limit: 500 })
       case '/api/datasets/urn:jabiz:dataset:me:QbProfileAttribute/query':
         // Q121f (㉗): the profile reads what the taker told for matching (none here unless given).
         return json(200, { items: (me?.answers ?? []).map((attributes) => ({ attributes })), offset: 0, limit: 100 })

@@ -88,10 +88,9 @@ export const AUDIENCE = {
   conditionsSave: 'QB_PUBLICATION_AUDIENCE_SAVE',
   count: 'QB_AUDIENCE_COUNT',
   sponsorConditions: 'urn:jabiz:dataset:sponsor:QbPublicationCriterion',
-  /** Q119r: the platform's achievements a condition may name. */
-  platformAchievements: 'qb.sponsor.platform-achievements',
-  /** P30 (「在我这里」): the Sponsor's quizzes, tier levels and achievements a condition may name. */
-  hereValues: 'qb.sponsor.audience-here-values',
+  /** The conditions there are (`audience/README.md`): what sponsors choose from, and what the profile asks. */
+  catalog: 'qb.sponsor.audience-catalog',
+  questions: 'qb.app.audience-questions',
   /** 422: the caller's profile does not meet the publication's conditions. */
   notMatched: 'QB_AUDIENCE_NOT_MATCHED',
   /**

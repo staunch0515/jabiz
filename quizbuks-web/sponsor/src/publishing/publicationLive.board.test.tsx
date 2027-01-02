@@ -3,6 +3,7 @@ import { expectAccessible } from '@jabiz/ui/testing'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CATALOG_PATH, catalogRows } from '../test/audienceCatalog'
 import App from '../App'
 import '../messages'
 import { tipText } from '../test/infoTips'
@@ -48,6 +49,8 @@ function server(over: { live?: Record<string, unknown>; hold?: string[]; fail?: 
     if (over.hold?.includes(path)) return new Promise<Response>(() => {})
     if (over.fail?.includes(path)) return json(500, { title: 'boom' })
     switch (path) {
+      case CATALOG_PATH:
+        return json(200, { items: catalogRows(), offset: 0, limit: 500 })
       case '/api/auth/entries/sponsor':
         return json(200, { name: 'sponsor', selfRegistration: true, requireVerifiedEmail: true, appPath: '/',
           sessionPersistence: 'tab' })

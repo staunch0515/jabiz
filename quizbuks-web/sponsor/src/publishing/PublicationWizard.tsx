@@ -38,11 +38,12 @@ import { noticeConsentProblem } from '../qb/ConsentGate'
 import { fieldProblem, problemText, violationText } from '../qb/problems'
 import { Link, navigate } from '../qb/router'
 import { WALLET_PATH } from '../wallet/api'
-import type { Condition } from '../qb/audience'
+import { isComplete, type Condition } from '../qb/audience'
 import { AudienceConditions, AudienceCountLine, AudienceFeePanel, conditionOrder, PillRadios, ruleKeyOf,
   useConditionLine } from './AudienceConditions'
 import { useMySponsor } from '../profile/api'
 import { missingItems, useMissingText } from './missing'
+import { useCatalog } from './conditionValues'
 import { seenInLanguages, useAudienceLanguages, useDraftSummaries, type SummaryFacts } from './draftSummaries'
 import { CheckSection } from './CheckSection'
 import { useCustomItems } from '../criteria/api'
@@ -345,6 +346,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   const conditions = editedConditions ?? savedConditions.data ?? []
   // Q119d: the Sponsor's custom items, which the conditions may use.
   const customItems = useCustomItems()
+  const catalog = useCatalog()
   const sponsor = useMySponsor()
   const conditionLine = useConditionLine(customItems.data)
   const summariesOf = useDraftSummaries()
@@ -593,8 +595,7 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
       return false
     }
     // Q47: a criterion switched on needs an option or both bounds (the server would refuse it as well).
-    if (shaped.audience === 'PUBLIC' && editedConditions?.some((condition) => condition.options
-      ? condition.options.length === 0 : condition.min == null || condition.max == null)) {
+    if (shaped.audience === 'PUBLIC' && editedConditions?.some((condition) => !isComplete(condition))) {
       if (!quiet) notify.error(t('publishing.audience.incomplete'))
       setBlocked(true)
       return false
@@ -675,10 +676,10 @@ export function PublicationWizard({ detail, initialSection, onStale, stale, head
   // "N left"); the count button goes.
   const counted = useQuery({
     queryKey: ['qb', 'audience-count', publicationId, revision],
-    queryFn: () => countAudience(publicationId!, conditionOrder(feeQuote.data?.rules, customItems.data, conditions)),
+    queryFn: () => countAudience(publicationId!, conditionOrder(catalog.data, customItems.data, conditions)),
     // S11q: only by QR code or link has no estimate, so nothing is counted then.
     enabled: publicationId !== null && form.audience === 'PUBLIC' && form.placement === 'FEED' && !savedConditions.isPending
-      && !feeQuote.isPending && customItems.data !== undefined,
+      && !feeQuote.isPending && customItems.data !== undefined && catalog.data !== undefined,
   })
   const count: AudienceCount | null = counted.data ?? null
   // The bound node's Takers waiting, as the list counts them (the closed 合格后得到's 「（23 人在等）」).

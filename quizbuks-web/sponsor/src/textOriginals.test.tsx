@@ -24,8 +24,9 @@ import { SPONSOR_QUERY } from './profile/api'
 import { useConditionLine } from './publishing/AudienceConditions'
 import { formOf, searchPublications, type Publication } from './publishing/api'
 import { PUBLICATIONS_QUERY } from './publishing/paths'
-import { HERE_VALUES_QUERY, hereName, PLATFORM_ACHIEVEMENTS_QUERY, readPlatformAchievements, useBuiltInValues,
-  type HereValue, type PlatformAchievement } from './publishing/conditionValues'
+import { CATALOG_QUERY, readValues, useConditionTexts, valuesQuery, type Value } from './publishing/conditionValues'
+import { criterionFrom } from './qb/audience'
+import { catalogRows } from './test/audienceCatalog'
 import { useDraftSummaries, type SummaryFacts } from './publishing/draftSummaries'
 import { useConditionsText } from './publishing/shared'
 import { useGain, useViewSummaries, type Gain, type ViewFacts } from './publishing/viewSummaries'
@@ -75,26 +76,24 @@ describe('the custom items (criteria/api.ts): the Sponsor\'s own texts', () => {
 })
 
 describe('the audience conditions\' values (publishing/conditionValues.ts)', () => {
-  const tier: HereValue = { kind: 'TIER', id: 'n1', name: WRITTEN, treeId: 't', treeName: WRITTEN }
-
-  it.each(LANGUAGES)('name the Sponsor\'s own levels in %s, else in their language', (language, shown) => {
-    expect(hereName(tier, language, 'ja')).toBe(shown)
-  })
+  const catalog = catalogRows().map((row) => criterionFrom(JSON.parse(row.definition) as never))
 
   it('read the language the official Sponsor wrote the platform\'s achievements in', async () => {
-    runQuery.mockResolvedValue(page([{ achievementId: 'a1', name: JSON.stringify(WRITTEN), original: 'ja' }]))
-    expect(await readPlatformAchievements()).toEqual([{ achievementId: 'a1', name: WRITTEN, original: 'ja' }])
+    runQuery.mockResolvedValue(page([{ kind: 'K', valueId: 'a1', name: JSON.stringify(WRITTEN), original: 'ja' }]))
+    expect(await readValues('t')).toEqual([{ kind: 'K', id: 'a1', name: WRITTEN, original: 'ja', treeName: null }])
   })
 
   it.each(LANGUAGES)('name the platform\'s achievements and the Sponsor\'s values in %s', async (language, shown) => {
     await i18next.changeLanguage(language)
-    const achievements: PlatformAchievement[] = [{ achievementId: 'a1', name: WRITTEN, original: 'ja' }]
-    const own: HereValue[] = [tier, { kind: 'ACHIEVEMENT', id: 'a2', name: WRITTEN, treeId: null, treeName: null }]
-    const { result } = renderHook(() => useBuiltInValues(), { wrapper: clientWith('ja',
-      [[PLATFORM_ACHIEVEMENTS_QUERY, achievements], [HERE_VALUES_QUERY, own]]) })
-    expect(result.current.option('platformAchievement', 'a1')).toBe(shown)
-    expect(result.current.option('hereTier', 'n1')).toBe(shown)
-    expect(result.current.option('hereAchievement', 'a2')).toBe(shown)
+    const value = (kind: string, id: string, original: string | null): Value =>
+      ({ kind, id, name: WRITTEN, original, treeName: null })
+    const { result } = renderHook(() => useConditionTexts([]), { wrapper: clientWith('ja', [[CATALOG_QUERY, catalog],
+      [valuesQuery('qb.sponsor.audience-topics'), []],
+      [valuesQuery('qb.sponsor.platform-achievements'), [value('PLATFORM_ACHIEVEMENT', 'a1', 'ja')]],
+      [valuesQuery('qb.sponsor.audience-here-values'), [value('TIER', 'n1', null), value('ACHIEVEMENT', 'a2', null)]]]) })
+    for (const [key, option] of [['platformAchievement', 'a1'], ['hereTier', 'n1'], ['hereAchievement', 'a2']]) {
+      expect(result.current.values({ key, options: [option] })).toEqual([shown])
+    }
   })
 })
 
@@ -105,8 +104,7 @@ describe('a custom item\'s condition line (AudienceConditions.tsx, shared.tsx)',
     sortOrder: 1, revision: 1, figures: null, countedAt: null, usedBy: [],
   } as CustomItem
   const condition = { key: 'c-tea', options: ['o1'] }
-  const wrapper = () => clientWith('ja', [[PLATFORM_ACHIEVEMENTS_QUERY, []], [HERE_VALUES_QUERY, []],
-    [CUSTOM_ITEMS_QUERY, [item]]])
+  const wrapper = () => clientWith('ja', [[CATALOG_QUERY, []], [CUSTOM_ITEMS_QUERY, [item]]])
 
   it.each([['zh', '茶好き', '緑茶'], ['ja', '茶好き', '緑茶'], ['en', 'Tea lover', 'Green']])(
     'names the item and its options in %s, else in the Sponsor\'s language', async (language, name, option) => {

@@ -1,136 +1,155 @@
-import { api, runProcess, unwrap } from '@jabiz/client'
+import { api, runProcess, runQuery, unwrap } from '@jabiz/client'
 import { AUDIENCE } from './ids'
 
 /*
- * Customer matching (docs/quizbuks/plans/Q47-audience.md): the criteria a taker may tell of themselves and a sponsor
- * may aim a publication at. The list mirrors `audience.AudienceCriteria.ALL` in backend/quizbuks (keys, options,
- * bounds); the server checks every value again, the pages only offer them. Labels are in `qb/messages.ts` under
- * `audience.<key>` and `audience.<key>Options.<option>`.
+ * Customer matching (docs/quizbuks/plans/Q47-audience.md): the conditions a sponsor may aim a publication by, and what a
+ * taker tells of themselves for them. Which conditions there are is the server's catalogue (backend/quizbuks,
+ * `audience/README.md`): headquarters add those takers answer, and a computed one is a folder of the backend. No page
+ * lists them, and no page has their names.
  */
 
-export type CriterionKind = 'SET' | 'RANGE'
+/** A text by language (`zh`, `en`, `ja`). */
+export type Texts = Record<string, string>
 
-/**
- * Q119r (`AudienceCriterion.Source`): where a taker's value comes from. `ANSWER`: they tell it (the profile's questions);
- * `PROFILE`: the profile itself (the city picked from the list); `DERIVED`: worked out from the account and what they
- * did, never asked.
- */
-export type CriterionSource = 'ANSWER' | 'PROFILE' | 'DERIVED'
+/** Where a list of values is read: a template's rows of one `kind` (`valueId`, `name`). */
+export interface Values {
+  template: string
+  kind: string
+}
 
-/**
- * Board S11's group of 「＋ 加条件」 a built-in criterion is in: 学者资料, 在我这里 (P30: what they did with the
- * publication's Sponsor) or 在好好学习吧 (what they did on the platform).
- */
-export type CriterionGroup = 'profile' | 'here' | 'platform'
+/** One value a sponsor sets for a computed condition: picked from a list, or a number within bounds. */
+export interface Param {
+  name: string
+  type: 'VALUE' | 'NUMBER'
+  label: Texts
+  values?: Values
+  min?: number
+  max?: number
+  default?: number
+  unit?: Texts
+}
+
+/** A condition as the catalogue describes it; the kinds a taker answers are `SINGLE` … `YEAR`. */
+interface Definition {
+  key: string
+  name: Texts
+  group: 'profile' | 'here' | 'platform' | 'custom'
+  source: 'ANSWER' | 'PROFILE' | 'COMPUTED' | 'CUSTOM'
+  kind: 'OPTIONS' | 'RANGE' | 'PARAMS' | 'CUSTOM' | 'SINGLE' | 'MULTI' | 'NUMBER' | 'CODE' | 'YEAR'
+  question?: Texts | null
+  multiple?: boolean
+  options?: { code: string; name: Texts }[]
+  values?: Values
+  pattern?: string
+  min?: number | null
+  max?: number | null
+  atLeast?: boolean
+  codeChars?: 'DIGITS' | 'ALNUM' | null
+  unit?: Texts | null
+  params?: Param[]
+  summary?: Texts
+  display?: string
+}
 
 export interface Criterion {
   key: string
-  kind: CriterionKind
-  /** The options of a set, in the order shown. */
-  options: readonly string[]
-  /** A taker may tell several options (interests); otherwise one. */
+  name: Texts
+  /** What the profile asks, where it is not the name. */
+  question?: Texts
+  group: Definition['group']
+  /** `SET`: any of some options; `RANGE`: between two numbers; `PARAMS`: the values of a computation. */
+  kind: 'SET' | 'RANGE' | 'PARAMS' | 'CUSTOM'
+  /** A set's fixed options in their order, with their names; none for `values` or an open one (`pattern`). */
+  options: readonly { code: string; name: Texts }[]
+  /** A set whose options are read from a list. */
+  values?: Values
+  /** What an option of an open set looks like (a code as typed, a city). */
+  pattern?: string
+  /** A taker may have several options (interests); otherwise one. */
   multiple: boolean
-  /** A range's bounds (an age). */
   min?: number
   max?: number
-  /** Q119r: where the value comes from (absent: `ANSWER`; custom items are answers too). */
-  source?: CriterionSource
-  /** Q119r: the group of 「＋ 加条件」 (absent: `profile`). */
-  group?: CriterionGroup
-  /** Q119r: a set whose options are not a fixed list (cities, achievements): `options` is empty. */
-  open?: boolean
-  /** Q119r: a range a condition gives the least of (「至少 N 个月」), in this unit (`publishing.audience.<unit>`). */
-  atLeast?: 'months' | 'times'
+  /** A range only the least of is set (「至少 N 个月」). */
+  atLeast: boolean
+  /** A taker tells the year they were born; the range is of ages. */
+  year: boolean
+  unit?: Texts
+  params: readonly Param[]
+  /** A PARAMS condition in a line, `{name}` for each of its values. */
+  summary?: Texts
+  /** The special editor and names it has (`city`, `postal`); none: what its kind says. */
+  display?: string
 }
 
-/** The youngest age a birth year may give (the terms' minimum) and the earliest birth year. */
-export const MIN_AGE = 13
-export const EARLIEST_BIRTH_YEAR = 1900
+const TYPED = { DIGITS: '[0-9]', ALNUM: '[A-Z0-9]' } as const
 
-export const CRITERIA: readonly Criterion[] = [
-  { key: 'gender', kind: 'SET', options: ['FEMALE', 'MALE', 'OTHER', 'NO_ANSWER'], multiple: false },
-  // The profile keeps the birth year; a publication aims at ages.
-  { key: 'age', kind: 'RANGE', options: [], multiple: false, min: MIN_AGE, max: 100 },
-  {
-    key: 'occupation', kind: 'SET', multiple: false,
-    options: ['STUDENT', 'EMPLOYEE', 'CIVIL_SERVANT', 'SELF_EMPLOYED', 'PART_TIME', 'HOMEMAKER', 'RETIRED', 'OTHER'],
-  },
-  {
-    key: 'interest', kind: 'SET', multiple: true,
-    // Q119r: 茶 (board S11's 「兴趣 · 茶 旅行」), after 美食.
-    options: ['FOOD', 'TEA', 'TRAVEL', 'TECHNOLOGY', 'CULTURE', 'SPORTS', 'FASHION', 'BEAUTY', 'FINANCE', 'PARENTING',
-      'GAMES', 'MUSIC', 'BOOKS', 'OUTDOORS', 'PETS'],
-  },
-  // Q119r (board S11): the city picked from the list (`qb/cities.ts`, `cityKey`), written with the profile.
-  { key: 'city', kind: 'SET', options: [], multiple: false, source: 'PROFILE', open: true },
-  // The postal code (`qb/postal.ts`, `postalKey`), written with the profile like the city.
-  { key: 'postal', kind: 'SET', options: [], multiple: false, source: 'PROFILE', open: true },
-  // The account's language (its mail language, else the default), never asked.
-  { key: 'language', kind: 'SET', options: ['zh', 'ja', 'en'], multiple: false, source: 'DERIVED' },
-  // 在好好学习吧: months since becoming a scholar, publications passed, the platform's achievements held.
-  { key: 'tenure', kind: 'RANGE', options: [], multiple: false, min: 0, max: 120, source: 'DERIVED', group: 'platform',
-    atLeast: 'months' },
-  { key: 'passes', kind: 'RANGE', options: [], multiple: false, min: 0, max: 1000, source: 'DERIVED', group: 'platform',
-    atLeast: 'times' },
-  { key: 'platformAchievement', kind: 'SET', options: [], multiple: true, source: 'DERIVED', group: 'platform',
-    open: true },
-  // P30 在我这里 (only the publication's Sponsor's): the quizzes answered (a submitted attempt of their own) and passed,
-  // how many attempts they submitted, the levels of the Sponsor's tier graphs they lit and the Sponsor's achievements
-  // they hold. The options are the Sponsor's own (`qb.sponsor.audience-here-values`).
-  { key: 'hereAnswered', kind: 'SET', options: [], multiple: true, source: 'DERIVED', group: 'here', open: true },
-  { key: 'herePassed', kind: 'SET', options: [], multiple: true, source: 'DERIVED', group: 'here', open: true },
-  { key: 'hereAnswers', kind: 'RANGE', options: [], multiple: false, min: 1, max: 1000, source: 'DERIVED', group: 'here',
-    atLeast: 'times' },
-  { key: 'hereTier', kind: 'SET', options: [], multiple: false, source: 'DERIVED', group: 'here', open: true },
-  { key: 'hereAchievement', kind: 'SET', options: [], multiple: true, source: 'DERIVED', group: 'here', open: true },
-]
-
-/**
- * The rules' default order (`AudienceCriteria.RULE_KEYS`), board S11's 「＋ 加条件」: 城市 · 邮编 · 年龄 · 性别 · 使用的语言 ·
- * 职业 · 兴趣, 在我这里's five, 在好好学习吧's three, then the custom items. Headquarters' saved order comes first; this is the order
- * while the rules are not read (P30, S11-2).
- */
-export const RULE_ORDER: readonly string[] = ['city', 'postal', 'age', 'gender', 'language', 'occupation', 'interest',
-  'hereAnswered', 'herePassed', 'hereAnswers', 'hereTier', 'hereAchievement', 'tenure', 'passes', 'platformAchievement',
-  'custom']
-
-/** A rule's place by default, as the server gives a rule without a record (its place × 10). */
-export const defaultRuleOrder = (key: string) => {
-  const index = RULE_ORDER.indexOf(key)
-  return (index < 0 ? RULE_ORDER.length : index + 1) * 10
+/** The condition a catalogue's row describes. */
+export function criterionFrom(definition: Definition): Criterion {
+  const { kind, min, max } = definition
+  return {
+    key: definition.key,
+    name: definition.name,
+    ...(definition.question ? { question: definition.question } : {}),
+    group: definition.group,
+    kind: kind === 'PARAMS' || kind === 'CUSTOM' ? kind
+      : kind === 'RANGE' || kind === 'NUMBER' || kind === 'YEAR' ? 'RANGE' : 'SET',
+    options: definition.options ?? [],
+    ...(definition.values ? { values: definition.values } : {}),
+    ...(kind === 'CODE' ? { pattern: `${TYPED[definition.codeChars ?? 'ALNUM']}{${min},${max}}` }
+      : definition.pattern ? { pattern: definition.pattern } : {}),
+    multiple: kind === 'MULTI' || definition.multiple === true,
+    ...(min == null ? {} : { min }),
+    ...(max == null ? {} : { max }),
+    atLeast: definition.atLeast === true,
+    year: kind === 'YEAR',
+    ...(definition.unit ? { unit: definition.unit } : {}),
+    params: definition.params ?? [],
+    ...(definition.summary ? { summary: definition.summary } : {}),
+    ...(definition.display ? { display: definition.display } : {}),
+  }
 }
 
-/** The criteria a taker answers themselves (`AudienceCriteria.ANSWERED_KEYS`): what their answers' page saves. */
-export const ANSWERED_CRITERIA: readonly Criterion[] = CRITERIA.filter((criterion) => (criterion.source ?? 'ANSWER') === 'ANSWER')
+type Row = Record<string, unknown>
 
-export function criterionOf(key: string): Criterion | undefined {
-  return CRITERIA.find((criterion) => criterion.key === key)
-}
+const criteriaOf = (rows: readonly Row[]) =>
+  rows.map((row) => criterionFrom(JSON.parse(String(row.definition)) as Definition))
 
-/** `AudienceCriteria.AnswerInput`: what a taker tells of one criterion, their options or their birth year. */
+/** Every condition there is, in headquarters' order (the sponsor's pages). */
+export const readCatalog = async (): Promise<Criterion[]> =>
+  criteriaOf((await runQuery<Row>(AUDIENCE.catalog, { params: {}, limit: 500 })).items)
+
+/** What the taker's profile asks, in headquarters' order. */
+export const readQuestions = async (): Promise<Criterion[]> =>
+  criteriaOf((await runQuery<Row>(AUDIENCE.questions, { params: { at: new Date().toISOString() }, limit: 500 })).items)
+
+/** `AudienceCriteria.AnswerInput`: what a taker tells of one criterion, their options (a code as typed) or a number. */
 export interface Answer {
   key: string
   options?: string[] | null
   number?: number | null
 }
 
-/** `AudienceCriteria.ConditionInput`: a publication's options of a criterion, or the bounds of a range. */
+/** `AudienceCriteria.ConditionInput`: a publication's options of a criterion, the bounds of a range, or its values. */
 export interface Condition {
   key: string
   options?: string[] | null
   min?: number | null
   max?: number | null
+  params?: Record<string, string | number | null> | null
 }
+
+/** Whether a condition is set: an option, both bounds or every value (the server refuses it otherwise). */
+export const isComplete = (condition: Condition): boolean => condition.params
+  ? Object.values(condition.params).every((value) => value != null && value !== '')
+  : condition.options ? condition.options.length > 0 : condition.min != null && condition.max != null
 
 /** `ProfileAttributeProcesses.AttributesOutput`. */
 export interface AttributesOutput {
   answered: number
 }
 
-type Row = Record<string, unknown>
-
-/** Stored rows (one per option, or one number) gathered into one answer per criterion, in the criteria's order. */
-export function answersOf(rows: readonly Row[]): Answer[] {
+/** Stored rows (one per option, or one number) gathered into one answer per question, in the questions' order. */
+export function answersOf(questions: readonly Criterion[], rows: readonly Row[]): Answer[] {
   const byKey = new Map<string, Answer>()
   for (const row of rows) {
     const key = String(row.criterionKey)
@@ -142,25 +161,25 @@ export function answersOf(rows: readonly Row[]): Answer[] {
     }
     byKey.set(key, answer)
   }
-  return ANSWERED_CRITERIA.flatMap((criterion) => {
-    const answer = byKey.get(criterion.key)
+  return questions.flatMap((question) => {
+    const answer = byKey.get(question.key)
     if (!answer) return []
-    const options = answer.options
-      ? criterion.options.filter((option) => answer.options!.includes(option))
-      : undefined
-    return [{ ...answer, ...(options ? { options } : {}) }]
+    const codes = question.options.map((option) => option.code)
+    return [answer.options && codes.length > 0
+      ? { ...answer, options: codes.filter((code) => answer.options!.includes(code)) } : answer]
   })
 }
 
-/** The caller's own answers to the built-in criteria (the `me:` dataset holds the caller's rows only). */
-export async function readMyAnswers(): Promise<Answer[]> {
+/** The caller's own answers to what their profile asks (the `me:` dataset holds the caller's rows only). */
+export async function readMyAnswers(questions: readonly Criterion[]): Promise<Answer[]> {
+  if (questions.length === 0) return []
   const page = await unwrap(api.POST('/api/datasets/{resourceId}/query', {
     params: { path: { resourceId: AUDIENCE.myAttributes } },
-    // Q119d: the built-in criteria only; the answers to Sponsors' custom items are in the same view.
-    body: { filters: [{ field: 'criterionKey', op: 'in', values: ANSWERED_CRITERIA.map((criterion) => criterion.key) }],
-      limit: 100 },
+    // Not the answers to Sponsors' custom items (Q119d), which are in the same view.
+    body: { filters: [{ field: 'criterionKey', op: 'in', values: questions.map((question) => question.key) }],
+      limit: 500 },
   }))
-  return answersOf((page.items ?? []).map((item) => (item.attributes ?? {}) as Row))
+  return answersOf(questions, (page.items ?? []).map((item) => (item.attributes ?? {}) as Row))
 }
 
 /** The caller's own postal code, as its criterion's value (`US:98122`); null when they gave none. */

@@ -4,6 +4,7 @@ import { expectAccessible } from '@jabiz/ui/testing'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CATALOG_PATH, catalogRows } from '../test/audienceCatalog'
 import App from '../App'
 import { DRAFT_SECTIONS, type DraftSection } from './sections'
 import { PUBLICATIONS_QUERY, shareLink } from './paths'
@@ -139,6 +140,8 @@ function server(options: Server = {}) {
     // A content image's record: no variants (a small picture), as the server says of one.
     if (/^\/api\/files\/[^/]+$/.test(path)) return json(200, { fileId: path.split('/').at(-1), variants: [] })
     switch (path) {
+      case CATALOG_PATH:
+        return json(200, { items: catalogRows(), offset: 0, limit: 500 })
       case '/api/auth/entries/sponsor':
         return json(200, ENTRY)
       case '/api/auth/oidc/providers':
