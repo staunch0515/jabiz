@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Test;
 class OfficialSponsorSourcesTest {
 
     private static final Path QUERIES = Path.of("src/main/resources/queries/qb");
+    /** The computed audience conditions' calculations, pasted into the templates at build time. */
+    private static final Path AUDIENCE = Path.of("src/main/resources/audience");
     private static final Path JAVA = Path.of("src/main/java/com/jabiz/quizbuks");
     private static final String KEY = "'qb.achievement.official-owner'";
     /** How a template reads a parameter's value as an id. */
@@ -52,7 +54,7 @@ class OfficialSponsorSourcesTest {
             Matcher read = READ.matcher(text);
             while (read.find()) {
                 if (read.group(1) == null) {
-                    other.add(QUERIES.relativize(file) + ": " + read.group());
+                    other.add(Path.of("src/main/resources").relativize(file) + ": " + read.group());
                 }
             }
         }
@@ -68,7 +70,7 @@ class OfficialSponsorSourcesTest {
         List<String> flagged = new ArrayList<>();
         for (Path file : templates()) {
             if (Pattern.compile("\\bofficial(Publisher|Owner)\\b").matcher(Files.readString(file)).find()) {
-                flagged.add(QUERIES.relativize(file).toString());
+                flagged.add(Path.of("src/main/resources").relativize(file).toString());
             }
         }
         assertThat(flagged).isEmpty();
@@ -95,7 +97,7 @@ class OfficialSponsorSourcesTest {
     }
 
     private static List<Path> templates() throws IOException {
-        try (Stream<Path> files = Files.walk(QUERIES)) {
+        try (Stream<Path> files = Stream.concat(Files.walk(QUERIES), Files.walk(AUDIENCE))) {
             return files.filter(path -> path.toString().endsWith(".sql")).sorted().toList();
         }
     }
