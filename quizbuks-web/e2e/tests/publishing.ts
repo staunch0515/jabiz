@@ -106,7 +106,7 @@ export async function saveAndCheck(page: Page) {
   const wizard = page.getByTestId('publication-wizard')
   await expect(wizard).toBeVisible()
   await openSection(page, 'check')
-  await expect(page.getByTestId('publication-saved-at')).not.toContainText(/saving/i)
+  await expect(page.getByTestId('publication-saved-at')).not.toContainText(/saving|正在保存|保存しています/i)
 }
 
 /** A point in time as the date and time fields take it typed: `YYYY-MM-DD HH:mm:ss` in the browser's time zone. */
