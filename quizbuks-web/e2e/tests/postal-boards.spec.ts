@@ -47,6 +47,18 @@ test('a shop aims a quiz at the postal codes around it; a Learner living there c
   await page.getByTestId('audience-postal-on').click()
   await page.getByTestId('audience-postal-values').click()
   // For every country, so the picker asks which one's codes (limited to the US, the address would have to be there too).
+  // Japan's map first: kilometres, and where its areas come from.
+  await page.getByTestId('audience-postal-country').click()
+  await page.getByRole('option', { name: '日本', exact: true }).click()
+  await page.getByTestId('audience-postal-own').fill('150-0001')
+  await expect(page.getByTestId('audience-postal-codes').getByRole('button')).toHaveCount(8)
+  for (const code of ['1500001', '1500002']) await page.getByTestId(`audience-postal-JP:${code}`).click()
+  await expect(page.getByTestId('audience-postal-map')).toHaveAttribute('data-streets', 'true')
+  await expect(page.getByTestId('audience-postal-codes')).toContainText('公里')
+  await expect(page.getByTestId('audience-postal-credit')).toContainText('jp-postal-polygons')
+  await expectAccessible(page, 'sponsor postal codes in Japan')
+  await boardShot(page, 'postal picker in Japan', 'postal-japan-1280.png')
+  for (const code of ['1500001', '1500002']) await page.getByTestId(`audience-postal-JP:${code}`).click()
   await page.getByTestId('audience-postal-country').click()
   await page.getByRole('option', { name: '美国', exact: true }).click()
   await page.getByTestId('audience-postal-own').fill('98122')

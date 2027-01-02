@@ -72,13 +72,31 @@ describe('the postal codes of a condition', () => {
     expect(now).toEqual(['US:00000'])
     unmount()
 
-    const japan = show([], ['JP'])
-    expect(japan.container).toHaveTextContent('这个国家或地区还没有地图：一个一个填，再勾上')
-    await userEvent.type(screen.getByLabelText('店的邮编'), '150-0001')
-    await userEvent.click(screen.getByTestId('audience-postal-JP:1500001'))
-    expect(now).toEqual(['JP:1500001'])
-    expect(codes()).toEqual(['150-0001店在这里'])
+    const china = show([], ['CN'])
+    expect(china.container).toHaveTextContent('这个国家或地区还没有地图：一个一个填，再勾上')
+    await userEvent.type(screen.getByLabelText('店的邮编'), '200000')
+    await userEvent.click(screen.getByTestId('audience-postal-CN:200000'))
+    expect(now).toEqual(['CN:200000'])
+    expect(codes()).toEqual(['200000店在这里'])
     expect(screen.queryByTestId('audience-postal-map')).toBeNull()
+  })
+
+  it('lists and lights Japan\'s codes too, in kilometres, and says where their areas come from', async () => {
+    const { container } = show([], ['JP'])
+    await userEvent.type(screen.getByLabelText('店的邮编'), '〒150-0001')
+    await waitFor(() => expect(codes()).toHaveLength(8))
+    expect(codes()[0]).toBe('150-0001店在这里')
+    expect(codes()).toContainEqual(expect.stringMatching(/^150-0002约 1\.\d 公里$/))
+    await userEvent.click(screen.getByTestId('audience-postal-JP:1500001'))
+    expect(lit()).toEqual(['JP:1500001'])
+    expect(screen.getByTestId('audience-postal-credit')).toHaveTextContent('jp-postal-polygons (Kuretan, CC BY 4.0)')
+    await expectAccessible(container)
+
+    // Kanda's blocks are small, and neighbourhoods all the same.
+    await userEvent.clear(screen.getByLabelText('店的邮编'))
+    await userEvent.type(screen.getByLabelText('店的邮编'), '101-0034')
+    await waitFor(() => expect(codes()[0]).toBe('101-0034店在这里'))
+    expect(codes()).toContainEqual(expect.stringMatching(/^101-003\d约 0\.\d 公里$/))
   })
 
   it('asks for the country unless the publication is for one alone, and opens at the codes chosen', async () => {
