@@ -1,5 +1,7 @@
 # 邮编条件
 
+> 与受众条件的新做法一起上线：`postal` 是插件 `backend/quizbuks/src/main/resources/audience/postal/`（`AUDIENCE-PLUGINS.md`）。
+
 需求方 2027-01-01/02：街区里的店（Union Laundry）要把知识问答只发给附近的学者，城市太大。原话："邮编应该和国家城市一起选择"、"邮编是选择用户的条件之一，是要另外计费的"、"就是邮编要和其他条件是一个抽象逻辑，不是特例"、"只是在旁边加一个地图"。原型登记在 `docs/quizbuks/prototypes.md`「邮编条件」。
 
 ## 做法

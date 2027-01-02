@@ -4,7 +4,7 @@
  */
 
 const plugins = import.meta.glob<{ key: string; order: number }>(
-  '../../../../backend/quizbuks/src/main/resources/audience/*/condition.json', { eager: true, import: 'default' })
+  '../../../../backend/*/src/main/resources/audience/*/condition.json', { eager: true, import: 'default' })
 
 const ANSWERED = [
   { "key": "age", "group": "profile", "source": "ANSWER", "kind": "YEAR", "name": {"zh": "年龄", "en": "Age", "ja": "年齢"}, "question": {"zh": "出生年份", "en": "Year of birth", "ja": "生まれた年"}, "unit": {"zh": "岁", "en": "years", "ja": "歳"}, "min": 13, "max": 100, "codeChars": null, "order": 30, options: [] },

@@ -1145,90 +1145,96 @@
     }, {
       "priceId" : "#uuid:76",
       "priceListId" : "#uuid:73",
-      "ruleKey" : "age",
+      "ruleKey" : "language",
       "dailyPrice" : "30",
       "version" : 1
     }, {
       "priceId" : "#uuid:77",
       "priceListId" : "#uuid:73",
-      "ruleKey" : "gender",
+      "ruleKey" : "hereAnswered",
       "dailyPrice" : "30",
       "version" : 1
     }, {
       "priceId" : "#uuid:78",
       "priceListId" : "#uuid:73",
-      "ruleKey" : "language",
+      "ruleKey" : "herePassed",
       "dailyPrice" : "30",
       "version" : 1
     }, {
       "priceId" : "#uuid:79",
       "priceListId" : "#uuid:73",
-      "ruleKey" : "occupation",
+      "ruleKey" : "hereAnswers",
       "dailyPrice" : "30",
       "version" : 1
     }, {
       "priceId" : "#uuid:80",
       "priceListId" : "#uuid:73",
-      "ruleKey" : "interest",
+      "ruleKey" : "hereTier",
       "dailyPrice" : "30",
       "version" : 1
     }, {
       "priceId" : "#uuid:81",
       "priceListId" : "#uuid:73",
-      "ruleKey" : "hereAnswered",
+      "ruleKey" : "hereAchievement",
       "dailyPrice" : "30",
       "version" : 1
     }, {
       "priceId" : "#uuid:82",
       "priceListId" : "#uuid:73",
-      "ruleKey" : "herePassed",
+      "ruleKey" : "tenure",
       "dailyPrice" : "30",
       "version" : 1
     }, {
       "priceId" : "#uuid:83",
       "priceListId" : "#uuid:73",
-      "ruleKey" : "hereAnswers",
+      "ruleKey" : "passes",
       "dailyPrice" : "30",
       "version" : 1
     }, {
       "priceId" : "#uuid:84",
       "priceListId" : "#uuid:73",
-      "ruleKey" : "hereTier",
+      "ruleKey" : "platformAchievement",
       "dailyPrice" : "30",
       "version" : 1
     }, {
       "priceId" : "#uuid:85",
       "priceListId" : "#uuid:73",
-      "ruleKey" : "hereAchievement",
+      "ruleKey" : "topicLevel",
       "dailyPrice" : "30",
       "version" : 1
     }, {
       "priceId" : "#uuid:86",
       "priceListId" : "#uuid:73",
-      "ruleKey" : "tenure",
+      "ruleKey" : "custom",
       "dailyPrice" : "30",
       "version" : 1
     }, {
       "priceId" : "#uuid:87",
       "priceListId" : "#uuid:73",
-      "ruleKey" : "passes",
+      "ruleKey" : "age",
       "dailyPrice" : "30",
       "version" : 1
     }, {
       "priceId" : "#uuid:88",
       "priceListId" : "#uuid:73",
-      "ruleKey" : "platformAchievement",
+      "ruleKey" : "gender",
       "dailyPrice" : "30",
       "version" : 1
     }, {
       "priceId" : "#uuid:89",
       "priceListId" : "#uuid:73",
-      "ruleKey" : "custom",
+      "ruleKey" : "occupation",
+      "dailyPrice" : "30",
+      "version" : 1
+    }, {
+      "priceId" : "#uuid:90",
+      "priceListId" : "#uuid:73",
+      "ruleKey" : "interest",
       "dailyPrice" : "30",
       "version" : 1
     } ],
     "QbExposurePrice" : [ {
-      "priceId" : "#uuid:90",
+      "priceId" : "#uuid:91",
       "operatorId" : "#uuid:35",
       "unit" : "3.0000",
       "reason" : "首发：上线价目",
