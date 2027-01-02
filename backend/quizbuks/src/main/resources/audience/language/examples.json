@@ -1,0 +1,24 @@
+[
+  {
+    "says": "The language of the account; none set is the default, English.",
+    "asks": {"options": ["ja"]},
+    "meets": [
+      {"language": "ja"}
+    ],
+    "not": [
+      {"language": "zh"},
+      {}
+    ]
+  },
+  {
+    "says": "English holds everybody without a language.",
+    "asks": {"options": ["en"]},
+    "meets": [
+      {},
+      {"language": "en"}
+    ],
+    "not": [
+      {"language": "ja"}
+    ]
+  }
+]

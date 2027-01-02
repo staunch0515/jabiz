@@ -102,6 +102,11 @@ class AudiencePricingIT extends PlayItSupport {
             body("publicationId", publicationId)).get("rules");
     }
 
+    /** The keys in order, without the conditions this class adds. */
+    private static List<Object> shipped(List<Map<String, Object>> rules) {
+        return rules.stream().map(r -> r.get("ruleKey")).filter(key -> !String.valueOf(key).startsWith("q-")).toList();
+    }
+
     private static int number(Object value) {
         return ((Number) value).intValue();
     }
@@ -133,10 +138,10 @@ class AudiencePricingIT extends PlayItSupport {
         run(AudiencePricingProcesses.PRICES_SET, prices(), priceList(north, 1000, Map.of("gender", 100L, "age", 200L)));
         assertThat(quote(token, publicationId)).containsEntry("enabled", false).satisfies(q ->
             assertThat(number(q.get("fee"))).isZero());
-        assertThat(rulePrices(token, publicationId)).extracting(r -> r.get("ruleKey"))
+        assertThat(shipped(rulePrices(token, publicationId)))
             // Headquarters' saved order (gender 10, age 20, occupation 30, interest 40) among the defaults (board S11's).
-            .containsExactly("city", "gender", "age", "occupation", "language", "interest", "hereAnswered", "herePassed", "hereAnswers", "hereTier", "hereAchievement", 
-                "tenure", "passes", "platformAchievement", "custom");
+            .containsExactly("city", "gender", "age", "postal", "occupation", "interest", "language", "hereAnswered", "herePassed", "hereAnswers", "hereTier", "hereAchievement", 
+                "tenure", "passes", "platformAchievement", "topicLevel", "custom");
 
         param(QbParams.AUDIENCE_BILLING_ENABLED, "true");
         Map<String, Object> q = quote(token, publicationId);
@@ -239,9 +244,9 @@ class AudiencePricingIT extends PlayItSupport {
             body("ruleKey", "interest", "enabled", false, "billable", true, "sortOrder", 40))));
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> states = (List<Map<String, Object>>) saved.get("rules");
-        assertThat(states).extracting(r -> r.get("ruleKey")).containsExactly("age", "city", "gender", "language",
-            "interest", "occupation", "hereAnswered", "herePassed", "hereAnswers", "hereTier", "hereAchievement", "tenure", "passes", "platformAchievement",
-            "custom");
+        assertThat(shipped(states)).containsExactly("age", "city", "postal", "gender", "interest",
+            "language", "occupation", "hereAnswered", "herePassed", "hereAnswers", "hereTier", "hereAchievement", "tenure", "passes", "platformAchievement",
+            "topicLevel", "custom");
         // Age is no longer charged for: only gender's 100 a day.
         assertThat(number(quote(token, publicationId).get("fee"))).isEqualTo(700);
         // A closed rule cannot be chosen.
@@ -255,5 +260,90 @@ class AudiencePricingIT extends PlayItSupport {
             .contains("age", "interest");
         // A sponsor cannot manage them.
         refused(AudiencePricingProcesses.RULES_SET, token, body("rules", List.of()), 403);
+    }
+
+    /** A condition added as data is asked, answered, chosen and matched at once, free until priced, for all its kinds. */
+    @Test
+    void aConditionAddedInTheAdministrationWorksAtOnce() {
+        String sponsor = newSponsor(unique("s-added"));
+        String token = sponsorToken(sponsor);
+        String operator = newOperator(unique("Added"));
+        run(OperatorProcesses.ASSIGN, hq(), body("userId", sponsor, "operatorId", operator, "reason", "Added"));
+        param(QbParams.AUDIENCE_BILLING_ENABLED, "true");
+        run(AudiencePricingProcesses.PRICES_SET, prices(), priceList(operator, 0, Map.of("gender", 100L)));
+
+        String education = added("Education", "SINGLE", b -> b.put("options", List.of(option(null, "School"),
+            option(null, "University"), option(null, "Other"))));
+        String children = added("Children", "NUMBER", b -> b.putAll(Map.of("min", 0, "max", 20)));
+        String member = added("Member number", "CODE", b -> b.putAll(Map.of("min", 4, "max", 6, "codeChars", "DIGITS")));
+
+        // The profile asks it, and takes what its form says.
+        String taker = newTaker(unique("t-added"), "JP");
+        assertThat(items("qb.app.audience-questions", taker(taker), Map.of("params", Map.of("at",
+            clock.instant().toString()), "limit", 200))).extracting(r -> r.get("ruleKey")).contains(education, children, member);
+        assertThat(codes(refused("QB_PROFILE_ATTRIBUTES_SAVE", taker(taker), body("profileAnswers", List.of(
+            answer(education, List.of("o9"), null), answer(children, null, 21), answer(member, List.of("12a4"), null))), 422)))
+            .containsExactly(AudienceCodes.OPTION, AudienceCodes.NUMBER, AudienceCodes.OPTION);
+        run("QB_PROFILE_ATTRIBUTES_SAVE", taker(taker), body("profileAnswers", List.of(
+            answer(education, List.of("o2"), null), answer(children, null, 2), answer(member, List.of("12345"), null))));
+
+        // A sponsor chooses it; without a price it costs nothing; the takers meeting it are told apart.
+        String publicationId = draft(token, version(token, "Added quiz"), "Added");
+        run("QB_PUBLICATION_AUDIENCE_SAVE", token, body("publicationId", publicationId, "criteria", List.of(
+            condition(education, List.of("o2"), null, null), condition(children, null, 1, 20),
+            condition(member, List.of("12345", "9999"), null, null))));
+        assertThat(number(quote(token, publicationId).get("fee"))).isZero();
+        assertThat(meets(taker, publicationId)).isTrue();
+        assertThat(meets(newTaker(unique("t-added-none"), "JP"), publicationId)).isFalse();
+
+        // An option somebody chose stays, one nobody did may go; how it is answered is fixed.
+        Map<String, Object> change = conditionInput("Schooling", "SINGLE");
+        change.put("ruleKey", education);
+        change.put("options", List.of(option("o1", "School"), option("o3", "Else")));
+        assertThat(codes(refused("QB_AUDIENCE_CONDITION_SAVE", rulesAdmin(), change, 422)))
+            .containsExactly(com.jabiz.quizbuks.criterion.CriterionCodes.OPTION_IN_USE);
+        change.put("options", List.of(option("o2", "University"), option("o1", "School"), option(null, "Graduate")));
+        run("QB_AUDIENCE_CONDITION_SAVE", rulesAdmin(), change);
+        assertThat(items("qb.admin.audience-rules", rulesAdmin(), Map.of("limit", 200)))
+            .filteredOn(r -> education.equals(r.get("ruleKey"))).singleElement().satisfies(r ->
+                assertThat(String.valueOf(r.get("definition"))).contains("Schooling", "Graduate", "\"o4\"")
+                    .doesNotContain("\"o3\""));
+        change.put("answerKind", "MULTI");
+        assertThat(codes(refused("QB_AUDIENCE_CONDITION_SAVE", rulesAdmin(), change, 422)))
+            .containsExactly(AudienceCodes.DEFINITION_FIXED);
+        // A condition of the code is no data; a birth year is only age's; a sponsor cannot add one.
+        Map<String, Object> city = conditionInput("City", "SINGLE");
+        city.put("ruleKey", "city");
+        refused("QB_AUDIENCE_CONDITION_SAVE", rulesAdmin(), city, 404);
+        assertThat(codes(refused("QB_AUDIENCE_CONDITION_SAVE", rulesAdmin(), conditionInput("Year", "YEAR"), 422)))
+            .containsExactly(AudienceCodes.DEFINITION_FIXED);
+        refused("QB_AUDIENCE_CONDITION_SAVE", token, conditionInput("Mine", "NUMBER"), 403);
+    }
+
+    private String added(String name, String kind, java.util.function.Consumer<Map<String, Object>> with) {
+        Map<String, Object> input = conditionInput(name, kind);
+        with.accept(input);
+        return (String) run("QB_AUDIENCE_CONDITION_SAVE", rulesAdmin(), input).get("ruleKey");
+    }
+
+    private static Map<String, Object> conditionInput(String name, String kind) {
+        Map<String, Object> input = new HashMap<>();
+        input.putAll(body("name", Map.of("en", name), "answerKind", kind, "enabled", true, "billable", true));
+        return input;
+    }
+
+    private static Map<String, Object> option(String code, String name) {
+        Map<String, Object> option = new HashMap<>();
+        option.put("code", code);
+        option.put("name", Map.of("en", name));
+        return option;
+    }
+
+    private static Map<String, Object> answer(String key, List<String> options, Integer number) {
+        Map<String, Object> answer = new HashMap<>();
+        answer.put("key", key);
+        answer.put("options", options);
+        answer.put("number", number);
+        return answer;
     }
 }

@@ -47,6 +47,7 @@ import FeesPage from './FeesPage'
 import FeeRequestPage from './FeeRequestPage'
 import ManualCreditsPage from './ManualCreditsPage'
 import BroadcastsPage from './BroadcastsPage'
+import { AudienceConditionPage } from './AudienceConditionPage'
 import { AudiencePricesPage, AudienceRulesPage, OperatorAudiencePricesPage } from './AudiencePricingPages'
 import { DistributionPricesPage, DistributionSettlementsPage, OperatorDistributionPricePage } from './DistributionPages'
 import { ExposurePricesPage, ExposureSettlementsPage, OperatorExposurePricePage } from './ExposureFeePages'
@@ -227,6 +228,7 @@ export default defineExtension({
     { path: PATH.referrals, element: <ReferralsPage /> },
     // Q47c: the audience rules and their prices (headquarters), and an operator's own prices.
     { path: PATH.audienceRules, element: <AudienceRulesPage /> },
+    { path: '/qb/audience/rules/:ruleKey', element: <AudienceConditionPage /> },
     { path: PATH.audiencePrices, element: <AudiencePricesPage /> },
     { path: PATH.operatorAudiencePrices, element: <OperatorAudiencePricesPage /> },
     { path: PATH.distributionPrices, element: <DistributionPricesPage /> },

@@ -3,6 +3,7 @@ import { expectAccessible } from '@jabiz/ui/testing'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { questionRows } from './test/audienceQuestions'
 import App from './App'
 import { rawKeysIn } from './test/rawKeys'
 import { takeReferralFromAddress } from './referral/api'
@@ -182,6 +183,8 @@ function server(options: Options = {}) {
       case '/api/datasets/urn:jabiz:dataset:me:QbProfile/query':
         return json(200, { items: [{ id: 'p1', version: 1, attributes: { displayName: 'Mei', countryCode: 'JP',
           city: null, preferredCurrency: 'JPY', revision: 1 } }], offset: 0, limit: 1 })
+      case '/api/queries/qb.app.audience-questions':
+        return json(200, { items: questionRows, offset: 0, limit: 500 })
       case '/api/datasets/urn:jabiz:dataset:me:QbProfileAttribute/query':
         return json(200, { items: (options.attributes ?? []).map((attributes, i) => ({ id: String(i), version: 1,
           attributes })), offset: 0, limit: 100 })
@@ -2230,7 +2233,7 @@ describe('customer matching (Q47)', () => {
     await userEvent.click(screen.getByTestId('profile-save'))
     expect(await screen.findByTestId('profile-saved')).toBeInTheDocument()
     expect(posted('QB_PROFILE_ATTRIBUTES_SAVE')).toEqual([{ profileAnswers: [
-      { key: 'gender', options: ['FEMALE'] }, { key: 'age', number: 1995 }, { key: 'occupation', options: ['STUDENT'] },
+      { key: 'age', number: 1995 }, { key: 'gender', options: ['FEMALE'] }, { key: 'occupation', options: ['STUDENT'] },
       { key: 'interest', options: ['FOOD', 'TEA'] }] }])
   })
 })

@@ -13,7 +13,7 @@ results:
   owner:        { from: QbAudiencePriceList.owner }
   operatorName: { from: QbOperator.name }
   minimumFee:   { from: QbAudiencePriceList.minimumFee }
-  prices:       { kind: { type: text, maxLength: 4000 } }
+  prices:       { kind: { type: text, maxLength: 20000 } }
   reason:       { from: QbAudiencePriceList.reason }
   updatedAt:    { from: QbAudiencePriceList.updatedAt }
   updatedBy:    { from: QbAudiencePriceList.updatedBy }

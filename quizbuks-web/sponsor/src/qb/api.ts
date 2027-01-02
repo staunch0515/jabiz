@@ -40,6 +40,11 @@ export interface ProfileInput {
    * out from the city and the country, so a page never sends it itself. None for a city not in the list.
    */
   cityKey?: string | null
+  /**
+   * The postal code in the form it is kept in (`postalCode` of `qb/postal.ts`); empty clears it. A page that does not
+   * show it leaves it out, and it stays as it is.
+   */
+  postalCode?: string
 }
 
 /** `ProfileProcesses.ProfileOutput`. */

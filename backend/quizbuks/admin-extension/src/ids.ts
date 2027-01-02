@@ -888,6 +888,7 @@ export const PATH = {
   referrals: '/qb/referrals',
   /** Q47c: the audience rules, every owner's price list (headquarters), and the operator's own. */
   audienceRules: '/qb/audience/rules',
+  audienceCondition: (ruleKey: string) => `/qb/audience/rules/${encodeURIComponent(ruleKey)}`,
   audiencePrices: '/qb/audience/prices',
   operatorAudiencePrices: '/qb/operator/audience-prices',
   /** F-M6: every operator's distribution price (headquarters), the operator's own, and the settlements (finance). */
@@ -917,20 +918,17 @@ export const PATH = {
 export const SPONSOR_KIND = 'SPONSOR'
 
 /**
- * Q47c (backend `audience.AudiencePricingProcesses`, docs/quizbuks/plans/Q47c-audience-billing.md): the audience rules
- * as a product line and their prices. The kinds are the code's (`audience.AudienceCriteria.ALL`, in its order; the
- * sponsor console's `qb/audience.ts`): a kind without a record is open and charged for.
+ * Q47c (backend `audience.AudiencePricingProcesses`, `AudienceConditionProcesses`): the audience conditions as a product
+ * line and their prices. Which there are is the server's catalogue (`audience/README.md`); no page lists them.
  */
-/** The rules (`AudienceCriteria.RULE_KEYS`); `custom` manages and prices every Sponsor's custom items, each one a line (Q119d §9). */
-// In board S11's order (Q119r), as AudienceCriteria.RULE_KEYS: the default order until headquarters set theirs.
-export const AUDIENCE_RULE_KEYS = ['city', 'age', 'gender', 'language', 'occupation', 'interest', 'hereAnswered',
-  'herePassed', 'hereAnswers', 'hereTier', 'hereAchievement', 'tenure', 'passes', 'platformAchievement', 'custom'] as const
-
 export const AUDIENCE_PRICING = {
   rulesSet: 'QB_AUDIENCE_RULES_SET',
+  conditionSave: 'QB_AUDIENCE_CONDITION_SAVE',
   pricesSet: 'QB_AUDIENCE_PRICES_SET',
   operatorPricesSet: 'QB_OPERATOR_AUDIENCE_PRICES_SET',
   rulesTemplate: 'qb.admin.audience-rules',
+  catalogTemplate: 'qb.admin.audience-catalog',
+  operatorCatalogTemplate: 'qb.operator.audience-catalog',
   pricesTemplate: 'qb.admin.audience-prices',
   operatorPricesTemplate: 'qb.operator.audience-prices',
 } as const

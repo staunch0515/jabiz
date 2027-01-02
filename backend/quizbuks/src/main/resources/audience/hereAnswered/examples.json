@@ -1,0 +1,17 @@
+[
+  {
+    "says": "Answered this Sponsor's quiz, passed or not; not somebody else's, nor another quiz of theirs.",
+    "asks": {"options": ["quiz:a"]},
+    "meets": [
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true}]},
+      {"attempts": [{"of": "me", "quiz": "a", "passed": false}]}
+    ],
+    "not": [
+      {"attempts": [{"of": "other", "quiz": "a", "passed": true}]},
+      {"attempts": [{"of": "me", "quiz": "b", "passed": true}]},
+      {"attempts": [{"of": "me", "quiz": "a", "state": "IN_PROGRESS"}]},
+      {"attempts": [{"of": "me", "quiz": "a", "passed": false, "mayRetake": true}]},
+      {}
+    ]
+  }
+]

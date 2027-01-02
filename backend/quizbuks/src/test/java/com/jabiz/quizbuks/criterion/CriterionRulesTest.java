@@ -2,7 +2,6 @@ package com.jabiz.quizbuks.criterion;
 
 import com.jabiz.entity.Violation;
 import com.jabiz.quizbuks.audience.AudienceCriterion;
-import com.jabiz.quizbuks.audience.AudienceMatch;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -118,16 +117,11 @@ class CriterionRulesTest {
             null, null, QbSponsorCriteria.ACTIVE);
         AudienceCriterion criterion = CriterionRules.criterion(teas);
         assertThat(criterion.options()).containsExactly("o1", "o2");
-        assertThat(criterion.billingKey()).isEqualTo("audience.custom");
-        List<AudienceMatch.ConditionRow> conditions = List.of(new AudienceMatch.ConditionRow("c-ab", "o2", null,
-            null), new AudienceMatch.ConditionRow("c-cups", null, 3, 50));
-        assertThat(AudienceMatch.matches(conditions, List.of(new AudienceMatch.ProfileRow("c-ab", "o2", null),
-            new AudienceMatch.ProfileRow("c-cups", null, 4)), 2026)).isTrue();
-        // An item not answered is not met; a number read as it is (not as years since).
-        assertThat(AudienceMatch.matches(conditions, List.of(new AudienceMatch.ProfileRow("c-ab", "o2", null)),
-            2026)).isFalse();
-        assertThat(AudienceMatch.matches(conditions, List.of(new AudienceMatch.ProfileRow("c-ab", "o2", null),
-            new AudienceMatch.ProfileRow("c-cups", null, 2)), 2026)).isFalse();
+        assertThat(criterion.allows("o2")).isTrue();
+        assertThat(criterion.allows("o3")).isFalse();
+        // A number read as it is, not as years since.
+        assertThat(CriterionRules.criterion(new CriterionRules.Item("c-cups", QbSponsorCriteria.NUMBER, List.of(), 3,
+            50, null, QbSponsorCriteria.ACTIVE)).measure()).isEqualTo(AudienceCriterion.Measure.VALUE);
     }
 
     @Test

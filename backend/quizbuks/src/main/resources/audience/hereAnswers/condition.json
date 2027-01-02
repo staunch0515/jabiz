@@ -1,0 +1,14 @@
+{
+  "key": "hereAnswers",
+  "order": 100,
+  "name": {"zh": "在这里答完几次", "en": "Times answered here", "ja": "ここで回答した回数"},
+  "adminName": {"zh": "在发起方那里答完几次", "en": "Times answered with them", "ja": "主催者のところで回答した回数"},
+  "group": "here",
+  "source": "COMPUTED",
+  "kind": "RANGE",
+  "min": 1,
+  "max": 1000,
+  "atLeast": true,
+  "unit": {"zh": "次", "en": "times", "ja": "回"},
+  "reads": {"QbAttempt": {"caller": "taker", "everybody": "default"}}
+}

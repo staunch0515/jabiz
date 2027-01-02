@@ -2,7 +2,7 @@ import { api, ApiError, runProcess, runQuery, toApiError, unwrap, type Filter, t
 import { CONTENT_LANGUAGES, readDictionary, type ContentLanguage, type DictionaryItem } from '../qb/api'
 import { minuteNow, type I18nText } from '../qb/legal'
 import { i18nTextOf } from '../qb/text'
-import { CRITERIA, type Condition } from '../qb/audience'
+import type { Condition } from '../qb/audience'
 import { AUDIENCE } from '../qb/ids'
 import { referralPolicy, type ReferralPolicy } from '../qb/play'
 import { BENEFIT_TEMPLATE } from '../benefits/ids'
@@ -1961,7 +1961,7 @@ export interface AudienceStep {
 /** The query of a publication's conditions: apart from the publications' (a draft's save sets it from what it sent). */
 export const conditionsQuery = (publicationId: string | null) => ['qb', 'publication-conditions', publicationId] as const
 
-/** A draft's (or a frozen publication's) matching conditions, one per criterion, in the criteria's order. */
+/** A draft's (or a frozen publication's) matching conditions, one per criterion (the pages show them in the catalogue's order). */
 export async function readConditions(publicationId: string): Promise<Condition[]> {
   const page = await unwrap(api.POST('/api/datasets/{resourceId}/query', {
     params: { path: { resourceId: AUDIENCE.sponsorConditions } },
@@ -1970,32 +1970,22 @@ export async function readConditions(publicationId: string): Promise<Condition[]
   return conditionsOf((page.items ?? []).map((item) => (item.attributes ?? {}) as Row))
 }
 
-/** Stored rows (an option each, or a range) gathered into one condition per criterion. */
+/** Stored rows (an option each, a range, or a computation's values) gathered into one condition per criterion, in a steady order. */
 export function conditionsOf(rows: readonly Row[]): Condition[] {
   const byKey = new Map<string, Condition>()
   for (const row of rows) {
     const key = String(row.criterionKey)
     const condition = byKey.get(key) ?? { key }
     if (row.valueCode != null) condition.options = [...(condition.options ?? []), String(row.valueCode)]
+    else if (row.params != null) condition.params = JSON.parse(String(row.params)) as Condition['params']
     else {
       condition.min = numOrNull(row.minValue)
       condition.max = numOrNull(row.maxValue)
     }
     byKey.set(key, condition)
   }
-  const builtIn = CRITERIA.flatMap((criterion) => {
-    const condition = byKey.get(criterion.key)
-    if (!condition) return []
-    // Q119r: an open set's options (cities, achievements) as stored, in a steady order.
-    return [condition.options
-      ? { ...condition, options: criterion.open ? [...condition.options].sort()
-        : criterion.options.filter((option) => condition.options!.includes(option)) }
-      : condition]
-  })
-  // Q119d: the Sponsor's custom items' conditions (c-…), after the built-in ones; their options as stored.
-  const custom = [...byKey.values()].filter((condition) => condition.key.startsWith('c-'))
+  return [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key))
     .map((condition) => (condition.options ? { ...condition, options: [...condition.options].sort() } : condition))
-  return [...builtIn, ...custom]
 }
 
 /** Replaces a draft's conditions with these (none: everybody in its regions). */

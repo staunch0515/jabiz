@@ -3,9 +3,6 @@ package com.jabiz.quizbuks.it;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.achievement.AchievementProcesses;
 import com.jabiz.quizbuks.audience.AudienceCodes;
-import com.jabiz.quizbuks.audience.AudienceCriteria;
-import com.jabiz.quizbuks.audience.AudienceDerived;
-import com.jabiz.quizbuks.audience.AudienceMatch;
 import com.jabiz.quizbuks.identity.AccountCodes;
 import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.quizbuks.tree.TreeProcesses;
@@ -15,10 +12,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
 import java.math.BigDecimal;
-import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -30,8 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Q119r (board S11 「加条件」): the criteria that are not answers. 城市 is the profile's city from the list (a key the
  * profile save writes); 使用的语言, 成为学者多久, 一共合格几次 and 有平台的某个成就 are derived from the account and what
- * the scholar did ({@link AudienceDerived}). The count template agrees with the Java match over the same sources, the
- * start (the Java path, {@code AudienceRows.loadDerived}) refuses whom they leave out, and the save takes the platform's
+ * the scholar did ({@code audience/README.md}). The count agrees with asking each taker, the start refuses whom they leave out, and the save takes the platform's
  * achievements only. One class: the scholar gate and the official owner are the schema's parameters.
  */
 class AudienceDerivedIT extends TreeItSupport {
@@ -60,6 +54,47 @@ class AudienceDerivedIT extends TreeItSupport {
         assertThat(codes(refused("QB_PROFILE_ATTRIBUTES_SAVE", token, body("profileAnswers", List.of(
             answer("city", List.of("JP:东京"), null), answer("passes", null, 3))), 422)))
             .containsExactly(AudienceCodes.UNKNOWN, AudienceCodes.UNKNOWN);
+    }
+
+    /** The postal code: a row of matching like the city's, written with the profile and aimed at like any other. */
+    @Test
+    void thePostalCodeIsWrittenWithTheProfileAndAimedAtLikeTheCity() {
+        String taker = newTaker(unique("t-postal"), "US");
+        String token = taker(taker);
+        run("QB_PROFILE_SAVE", token, postalInput("US", "98122"));
+        assertThat(placeRows(taker, "postal")).containsExactly("US:98122");
+        // Not of the country's form: refused, nothing changed.
+        for (String wrong : List.of("9812", "98122-1234", "1500001")) {
+            assertThat(codes(refused("QB_PROFILE_SAVE", token, postalInput("US", wrong), 422)))
+                .containsExactly(AccountCodes.POSTAL_CODE);
+        }
+        assertThat(placeRows(taker, "postal")).containsExactly("US:98122");
+        // A page that does not send it leaves it; with the city, each has its row.
+        run("QB_PROFILE_SAVE", token, profileInput("US", "Seattle", "US:西雅图"));
+        assertThat(placeRows(taker, "postal")).containsExactly("US:98122");
+        assertThat(cityRows(taker)).containsExactly("US:西雅图");
+
+        String sponsor = newSponsor(unique("s-postal"));
+        credit(sponsor, 100_000);
+        String near = liveWith(sponsor, "Near the shop", condition("postal", List.of("US:98102", "US:98122"), null, null));
+        String elsewhere = newTaker(unique("t-postal-far"), "US");
+        run("QB_PROFILE_SAVE", taker(elsewhere), postalInput("US", "10001"));
+        assertThat(feed(token, "US", Map.of())).extracting(row -> row.get("publicationId")).contains(near);
+        assertThat(feed(taker(elsewhere), "US", Map.of())).extracting(row -> row.get("publicationId"))
+            .doesNotContain(near);
+        Map<String, Object> page = Map.of("publicationId", near, "at", clock.instant().toString(), "country", "US");
+        assertThat(items("qb.app.publication", token, Map.of("params", page))).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("matched", true));
+        assertThat(items("qb.app.publication", taker(elsewhere), Map.of("params", page))).singleElement()
+            .satisfies(row -> assertThat(row).containsEntry("matched", false));
+
+        // Another country's code goes with the country; blank clears it.
+        run("QB_PROFILE_SAVE", token, profileInput("JP", null, null));
+        assertThat(placeRows(taker, "postal")).isEmpty();
+        run("QB_PROFILE_SAVE", token, postalInput("JP", "1500001"));
+        assertThat(placeRows(taker, "postal")).containsExactly("JP:1500001");
+        run("QB_PROFILE_SAVE", token, postalInput("JP", ""));
+        assertThat(placeRows(taker, "postal")).isEmpty();
     }
 
     @Test
@@ -103,10 +138,10 @@ class AudienceDerivedIT extends TreeItSupport {
         List<List<Map<String, Object>>> conditionSets = List.of(
             List.of(condition("language", List.of("ja"), null, null)),
             List.of(condition("language", List.of("zh", "en"), null, null)),
-            List.of(condition("tenure", null, 1, AudienceCriteria.MAX_TENURE_MONTHS)),
-            List.of(condition("tenure", null, 0, AudienceCriteria.MAX_TENURE_MONTHS)),
-            List.of(condition("passes", null, 1, AudienceCriteria.MAX_PASSES)),
-            List.of(condition("passes", null, 2, AudienceCriteria.MAX_PASSES)),
+            List.of(condition("tenure", null, 1, 120)),
+            List.of(condition("tenure", null, 0, 120)),
+            List.of(condition("passes", null, 1, 1000)),
+            List.of(condition("passes", null, 2, 1000)),
             List.of(condition("platformAchievement", List.of(platformFriend), null, null)),
             List.of(condition("platformAchievement", List.of(platformFriend), null, null),
                 condition("language", List.of("en"), null, null), condition("passes", null, 2, 2)));
@@ -122,19 +157,9 @@ class AudienceDerivedIT extends TreeItSupport {
             Object counted = items("qb.system.audience-count", auditor, Map.of("params", params)).getFirst()
                 .get("takers");
             assertThat(((Number) counted).longValue()).as(String.valueOf(set))
-                .isEqualTo(javaCount(publicationId, sponsor, gate, officialOwner));
+                .isEqualTo(matchedOneByOne(publicationId, sponsor));
         }
-        // What the sources give: the early taker's month is their profile's, the scholars' their lighting's (all now).
-        assertThat(derived(early, gate, officialOwner)).contains(new AudienceMatch.ProfileRow("language", "zh", null),
-            new AudienceMatch.ProfileRow("passes", null, 0));
-        assertThat(tenure(derived(early, gate, officialOwner))).isEqualTo(tenure(derived(fresh, gate, officialOwner)))
-            .isEqualTo(com.jabiz.quizbuks.audience.AudienceCriterion.monthNumber(java.time.YearMonth.from(
-                clock.instant().atZone(java.time.ZoneOffset.UTC))));
-        assertThat(derived(friend, gate, officialOwner)).contains(new AudienceMatch.ProfileRow("language", "en", null),
-            new AudienceMatch.ProfileRow("passes", null, 2),
-            new AudienceMatch.ProfileRow("platformAchievement", platformFriend, null));
-
-        // The start reads the same in Java: the holder starts, the scholar without it is refused.
+        // The start asks the same: the holder starts, the scholar without it is refused.
         String forFriends = liveWith(sponsor, "For platform friends",
             condition("platformAchievement", List.of(platformFriend), null, null), condition("passes", null, 2, 10));
         assertThat(start(taker(friend), forFriends)).containsKey("attemptId");
@@ -152,80 +177,8 @@ class AudienceDerivedIT extends TreeItSupport {
             List.of(condition("platformAchievement", List.of(notPlatform), null, null))), 422)))
             .containsExactly(AudienceCodes.OPTION);
         assertThat(items("qb.sponsor.platform-achievements", token, Map.of("limit", 100)))
-            .extracting(row -> row.get("achievementId"), row -> row.get("original"))
+            .extracting(row -> row.get("valueId"), row -> row.get("original"))
             .containsExactly(org.assertj.core.groups.Tuple.tuple(platformFriend, "ja"));
-    }
-
-    /** The Java match over every complete, unbanned profile, its derived rows from the stored sources. */
-    private long javaCount(String publicationId, String sponsor, Gate gate, String officialOwner) {
-        List<AudienceMatch.ConditionRow> conditions = query("SELECT criterion_key, value_code, min_value, max_value "
-            + "FROM qb_publication_criterion WHERE publication_id = ?::uuid", publicationId).stream()
-            .map(row -> new AudienceMatch.ConditionRow((String) row.get("criterion_key"),
-                (String) row.get("value_code"), integer(row.get("min_value")), integer(row.get("max_value"))))
-            .toList();
-        long count = 0;
-        for (Map<String, Object> profile : latest("qb_profile_version", "profile_id", "country_code IS NOT NULL")) {
-            String userId = (String) profile.get("user_id");
-            if (userId.equals(sponsor) || !canAnswer(userId)) {
-                continue;
-            }
-            List<AudienceMatch.ProfileRow> rows = new ArrayList<>(query("SELECT criterion_key, value_code, "
-                + "value_number FROM qb_profile_attribute WHERE user_id = ?", userId).stream()
-                .map(row -> new AudienceMatch.ProfileRow((String) row.get("criterion_key"),
-                    (String) row.get("value_code"), integer(row.get("value_number")))).toList());
-            rows.addAll(derived(userId, gate, officialOwner));
-            if (AudienceMatch.matches(conditions, rows, java.time.YearMonth.from(clock.instant().atZone(
-                java.time.ZoneOffset.UTC)))) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private static List<AudienceMatch.ProfileRow> derived(String userId, Gate gate, String officialOwner) {
-        List<Map<String, Object>> users = latest("sec_user_version", "user_id", "user_id = '" + userId + "'");
-        String locale = users.isEmpty() ? null : (String) users.getFirst().get("locale");
-        Instant since = query("SELECT min(l.lit_at) AS at FROM qb_tree_lit_version l WHERE l.subject_kind = 'USER' "
-            + "AND l.subject_id = ? AND l.tree_id = ? AND l.node_id = ? AND NOT EXISTS (SELECT 1 FROM "
-            + "qb_tree_lit_revocation_version r WHERE r.lit_id = CAST(l.lit_id AS text))", userId, gate.treeId(),
-            gate.nodeId()).stream().map(row -> row.get("at")).filter(java.util.Objects::nonNull)
-            .map(AudienceDerivedIT::instant).findFirst().orElse(null);
-        Map<String, Object> profile = profileOf(userId);
-        Instant created = profile == null ? null : instant(profile.get("created_at"));
-        List<String> passed = query("SELECT CAST(publication_id AS text) AS p FROM qb_attempt WHERE user_id = ? "
-            + "AND passed IS TRUE AND on_behalf_of IS NULL", userId).stream().map(row -> (String) row.get("p"))
-            .toList();
-        List<String> revoked = revokedAwards("USER", userId);
-        List<String> held = query("SELECT CAST(award_id AS text) AS a, achievement_id FROM "
-            + "qb_achievement_award_version WHERE subject_kind = 'USER' AND subject_id = ? AND owner_id = ?", userId,
-            officialOwner).stream().filter(row -> !revoked.contains((String) row.get("a")))
-            .map(row -> (String) row.get("achievement_id")).toList();
-        return AudienceDerived.rows(new AudienceDerived.Sources(locale, since, created, passed, held));
-    }
-
-    private static int tenure(List<AudienceMatch.ProfileRow> rows) {
-        return rows.stream().filter(row -> row.key().equals("tenure")).findFirst().orElseThrow().number();
-    }
-
-    private static Instant instant(Object value) {
-        return switch (value) {
-            case null -> null;
-            case Timestamp t -> t.toInstant();
-            case OffsetDateTime o -> o.toInstant();
-            case Instant i -> i;
-            default -> Instant.parse(String.valueOf(value));
-        };
-    }
-
-    /** An enabled account with a verified address, as the count template asks. */
-    private static boolean canAnswer(String userId) {
-        List<Map<String, Object>> users = latest("sec_user_version", "user_id", "user_id = '" + userId + "'");
-        if (users.isEmpty()) {
-            return false;
-        }
-        Map<String, Object> user = users.getFirst();
-        return Boolean.TRUE.equals(user.get("enabled")) && user.get("verified_email") != null
-            && String.valueOf(user.get("verified_email")).equalsIgnoreCase(String.valueOf(user.get("email")));
     }
 
     private static Integer integer(Object value) {
@@ -233,8 +186,18 @@ class AudienceDerivedIT extends TreeItSupport {
     }
 
     private List<String> cityRows(String userId) {
-        return query("SELECT value_code FROM qb_profile_attribute WHERE user_id = ? AND criterion_key = 'city'",
-            userId).stream().map(row -> (String) row.get("value_code")).toList();
+        return placeRows(userId, "city");
+    }
+
+    private Map<String, Object> postalInput(String country, String postalCode) {
+        Map<String, Object> input = profileInput(country, null, null);
+        input.put("postalCode", postalCode);
+        return input;
+    }
+
+    private List<String> placeRows(String userId, String criterion) {
+        return query("SELECT value_code FROM qb_profile_attribute WHERE user_id = ? AND criterion_key = ?",
+            userId, criterion).stream().map(row -> (String) row.get("value_code")).toList();
     }
 
     private Map<String, Object> profileInput(String country, String city, String cityKey) {

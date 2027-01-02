@@ -34,7 +34,10 @@ class OperatorScopesIT extends QbItSupport {
         "urn:jabiz:dataset:default:QbStatsRun",
         // The help centre's questions: the same for every operator (qb.operator.faq reads the published ones of the
         // operators' audience only); not readable through the dataset API with the operators' permissions.
-        "urn:jabiz:dataset:default:QbFaqEntry");
+        "urn:jabiz:dataset:default:QbFaqEntry",
+        // The audience conditions (qb.operator.audience-catalog): the platform's one catalogue, the same for every
+        // operator, sponsor and learner; not readable through the dataset API with the operators' permissions.
+        "urn:jabiz:dataset:default:QbAudienceRule");
 
     @Autowired
     DatasetRegistry datasets;

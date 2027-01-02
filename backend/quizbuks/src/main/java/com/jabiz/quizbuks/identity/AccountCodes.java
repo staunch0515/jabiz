@@ -18,6 +18,8 @@ public final class AccountCodes {
     public static final String PROFILE_CHANGED = "QB_PROFILE_CHANGED";
     /** Q119r: the city's code is not of the city list's form, or of another country than the profile's. */
     public static final String CITY_KEY = "QB_PROFILE_CITY_KEY";
+    /** The postal code is not of the country's form. */
+    public static final String POSTAL_CODE = "QB_PROFILE_POSTAL_CODE";
 
     // Sponsor onboarding (422).
     public static final String SPONSOR_ALREADY_APPROVED = "QB_SPONSOR_ALREADY_APPROVED";
@@ -36,8 +38,8 @@ public final class AccountCodes {
 
     /** Every code above. */
     public static final List<String> ALL = List.of(NAME_BLANK, COUNTRY_FORMAT, COMPANY_BLANK, COUNTRY_UNKNOWN,
-        PROFILE_CHANGED, CITY_KEY, SPONSOR_ALREADY_APPROVED, SPONSOR_NOT_APPROVED, SPONSOR_TERMS_REQUIRED, SPONSOR_CHANGED,
-        SPONSOR_APPLY_GATE, FILE_NOT_OWN, USER_BANNED, BAN_SELF, BAN_ADMIN, BAN_STATE);
+        PROFILE_CHANGED, CITY_KEY, POSTAL_CODE, SPONSOR_ALREADY_APPROVED, SPONSOR_NOT_APPROVED, SPONSOR_TERMS_REQUIRED,
+        SPONSOR_CHANGED, SPONSOR_APPLY_GATE, FILE_NOT_OWN, USER_BANNED, BAN_SELF, BAN_ADMIN, BAN_STATE);
 
     private AccountCodes() {}
 }

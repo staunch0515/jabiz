@@ -1,0 +1,18 @@
+[
+  {
+    "says": "In the last 90 days: two different quizzes on tea passed, averaging 80 or more over every answer on tea. Quiz c is on green tea, a word merged into tea; quiz b is on coffee.",
+    "asks": {"params": {"topic": "tea", "days": 90, "passed": 2, "average": 80}},
+    "meets": [
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true, "score": 80}, {"of": "other", "quiz": "a", "passed": true, "score": 80}]},
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true, "score": 90}, {"of": "me", "quiz": "c", "passed": true, "score": 70}]},
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true, "score": 100}, {"of": "other", "quiz": "a", "passed": true, "score": 100}, {"of": "me", "quiz": "b", "passed": false, "score": 0}, {"of": "me", "quiz": "c", "passed": false, "score": 0, "daysAgo": 100}]}
+    ],
+    "not": [
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true, "score": 100}]},
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true, "score": 100}, {"of": "other", "quiz": "a", "passed": true, "score": 100, "daysAgo": 91}]},
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true, "score": 100}, {"of": "me", "quiz": "b", "passed": true, "score": 100}]},
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true, "score": 90}, {"of": "other", "quiz": "a", "passed": true, "score": 90}, {"of": "me", "quiz": "c", "passed": false, "score": 30}]},
+      {}
+    ]
+  }
+]

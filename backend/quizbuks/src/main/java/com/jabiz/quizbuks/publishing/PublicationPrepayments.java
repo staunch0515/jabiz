@@ -123,10 +123,7 @@ public final class PublicationPrepayments {
                     .where(new QueryPredicate.In("publicationId",
                         FeeGate.ids(reads.test(ctx) ? publication.apply(ctx).id() : null)))
                     .limit(QbAudience.MAX_ROWS).build(), CRITERIA),
-                QueryEntities.query(QbAudiencePricing.defaultDataset(QbAudiencePricing.RULE), ctx -> reads.test(ctx)
-                    ? EntityQuery.builder().limit(com.jabiz.quizbuks.audience.AudienceCriteria.RULE_KEYS.size() + 1).build()
-                    : EntityQuery.builder().where(new QueryPredicate.In("ruleKey", List.of())).limit(1).build(),
-                    RULES),
+                com.jabiz.quizbuks.audience.AudienceCatalog.load(reads, RULES),
                 QueryEntities.query(QbOperators.defaultDataset(QbOperators.ASSIGNMENT), ctx -> EntityQuery.builder()
                     .where(new QueryPredicate.In("userId",
                         FeeGate.ids(reads.test(ctx) ? sponsorOf(publication.apply(ctx)) : null)))
@@ -406,7 +403,7 @@ public final class PublicationPrepayments {
         java.time.Instant endAt = video ? VideoReadiness.endOf(instant(publication.get("endAt")), ctx.opTime())
             : instant(publication.get("endAt"));
         AudienceBilling.Quote quote = AudienceBilling.quote(enabled, used,
-            AudiencePricingProcesses.rules(FeeGate.list(ctx, RULES)),
+            com.jabiz.quizbuks.audience.AudienceCatalog.of(FeeGate.list(ctx, RULES)).rules(),
             AudienceBilling.applicable(operator, operator == null ? null : lists.get(operator)), startAt, endAt);
         List<PrepaymentRules.Item> items = new ArrayList<>();
         if (quote.fee().signum() > 0) {

@@ -22,7 +22,7 @@
 
 **Learners**
 
-- Profile: display name, country or region, city (optional) and profile photo (optional; stored with location and other metadata removed, and erased when changed or deleted)
+- Profile: display name, country or region, city (optional), postal code (optional) and profile photo (optional; stored with location and other metadata removed, and erased when changed or deleted)
 - "About me" (all optional): gender ("prefer not to answer" may be selected), year of birth, occupation, interests, and answers to questions set by Sponsors
 - Quiz answers: answer content, start and submission times, score, pass or fail, rewards and prizes obtained, certificates, and skills lit
 - Records of prize receipt and redemption
@@ -80,7 +80,7 @@ When a Learner answers a Sponsor's quiz, that Sponsor can see the following info
 
 To register a Learner as staff, a Sponsor can confirm that Learner's display name using the ID the Learner has given it. For Learners registered as staff, the Sponsor to which they belong can see the prizes redeemed by that staff member.
 
-What a Learner has entered in "About me" is not provided to Sponsors. When a Sponsor sets conditions on a quiz, it can see only the number of people who meet the conditions (fewer than 20 is shown as "fewer than 20", and larger numbers are rounded down to the nearest 10). Analyses such as the correct-answer rate for each question are provided only as aggregate values, once a certain number of answers (5 by default) has been collected.
+What a Learner has entered in "About me" is not provided to Sponsors. When a Sponsor sets conditions on a quiz, it can see only the number of people who meet the conditions (fewer than 20 is shown as "fewer than 20", and larger numbers are rounded down to the nearest 10). The city and the postal code can be conditions too: a Sponsor who limits a quiz to certain postal codes can tell that those who answer it live in those areas, but does not see the postal code each person entered. Analyses such as the correct-answer rate for each question are provided only as aggregate values, once a certain number of answers (5 by default) has been collected.
 
 Learners see the Sponsor's company name, the name of the person in charge, and the logo together with the quiz. Shared-link pages can be viewed by people who are not signed in, and show the quiz title, reward, number of questions, time limit and the Sponsor's company name.
 
@@ -99,6 +99,7 @@ Except as required by law, we do not provide personal information to third parti
 | Anthropic, PBC (United States) | AI consultation (only when used by a Sponsor or a visitor to /biz/) | The answers entered and the earlier exchanges in the same consultation. For Sponsors, we also send the names of the Sponsor's own quizzes and similar items, and aggregate figures. We do not send Learner information, names, email addresses or company names, and attach only an anonymous identifier that cannot be traced back to an account |
 | Anthropic, PBC (United States) | AI help (only where offered, when a user asks a question) | The question entered, the most recent exchanges in the same conversation, and the name of the page being displayed. We do not send names, email addresses, account status or information about other people, and attach only an anonymous identifier |
 | Google LLC (YouTube) (United States), Vimeo, Inc. (United States) | Playback of videos embedded in quizzes | When a video is displayed, the user's browser sends the IP address and similar information to each company. For YouTube, we use an embedding method that does not use cookies. Vimeo may set cookies |
+| OpenFreeMap (Hungary) | The map shown to Sponsors when they choose postal codes | When the map is displayed, the Sponsor's browser sends the IP address and the place being viewed. No cookies are used |
 | Shanghai Kuanyu Digital Technology Co., Ltd. (bilibili) (China), DWANGO Co., Ltd. (Niconico) (Japan), Dailymotion SA (France), Youku Information Technology (Beijing) Co., Ltd. (Youku) (China), Shenzhen Tencent Computer Systems Co., Ltd. (Tencent Video) (China) | Playback when a Sponsor embeds a video from these sites in a quiz | The video is displayed within the page as each site's player. When it is displayed, the user's browser sends the IP address and similar information to each company, and each company may set cookies. How far the user watched is not communicated to the Service |
 | Sites hosting video files or pages of other sites that a Sponsor has placed in a quiz (including our video server) | Playback of video files, and embedded display of pages of other sites | The user's browser retrieves them from that server, and the IP address and similar information are sent at that time. Pages of other sites may set their own cookies. Embedded pages cannot navigate our pages, open new windows or submit forms |
 | Operators under contract with us (where such a contract exists) | Review of Sponsor registrations and publications, management and support of Sponsors, and setting the price list for platform fees | The Sponsor's company name, name of the person in charge, introduction, logo, business email address, publication content and review records, fee records, and aggregate answer values. We do not provide information that identifies individual Learners (email addresses, profiles or individual answers) |
@@ -106,11 +107,11 @@ Except as required by law, we do not provide personal information to third parti
 
 ## Article 6. Provision to Third Parties in Foreign Countries
 
-Some of the businesses in Article 5 are located in foreign countries (the United States, China and France), and personal information is handled in these countries.
+Some of the businesses in Article 5 are located in foreign countries (the United States, China, France and Hungary), and personal information is handled in these countries.
 
 1. United States: There is no comprehensive federal personal information protection law; there are state laws (such as the California Consumer Privacy Act) and sector-specific laws.
 2. China: There is a Personal Information Protection Law, and there are also laws that broadly allow government agencies to obtain information. Only the information sent directly from the browser when a user plays a video reaches businesses in China.
-3. France: The EU General Data Protection Regulation (GDPR) applies, and the Personal Information Protection Commission has recognized it as providing a level of protection equivalent to Japan's.
+3. France and Hungary: The EU General Data Protection Regulation (GDPR) applies, and the Personal Information Protection Commission has recognized it as providing a level of protection equivalent to Japan's.
 
 The businesses in the United States to which we entrust handling (such as Stripe and Anthropic) have, by contract, taken measures consistent with the purpose of the provisions of Chapter 4, Section 2 of the Personal Information Protection Act. Information on each country's system is also published on the website of the Personal Information Protection Commission (https://www.ppc.go.jp/). Upon request, we will promptly inform you of the measures taken by the recipient and how we confirm them.
 

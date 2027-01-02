@@ -1,0 +1,23 @@
+[
+  {
+    "says": "A scholar for at least six months, since first lighting the scholar gate (none lit: since the profile was made).",
+    "asks": {"min": 6, "max": 120},
+    "meets": [
+      {"lights": [{"node": "scholar", "monthsAgo": 6}]},
+      {"lights": [{"node": "scholar", "monthsAgo": 200}]}
+    ],
+    "not": [
+      {"lights": [{"node": "scholar", "monthsAgo": 5}]},
+      {"lights": [{"node": "scholar", "monthsAgo": 8, "revoked": true}]},
+      {}
+    ]
+  },
+  {
+    "says": "Anybody with a profile, from the first month.",
+    "asks": {"min": 0, "max": 120},
+    "meets": [
+      {}
+    ],
+    "not": []
+  }
+]

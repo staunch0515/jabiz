@@ -1,0 +1,11 @@
+{
+  "key": "platformAchievement",
+  "order": 150,
+  "name": {"zh": "有平台的某个成就", "en": "A platform achievement", "ja": "プラットフォームの実績"},
+  "group": "platform",
+  "source": "COMPUTED",
+  "kind": "OPTIONS",
+  "multiple": true,
+  "values": {"template": "qb.sponsor.platform-achievements", "kind": "PLATFORM_ACHIEVEMENT"},
+  "reads": {"SysParam": {"caller": "now", "everybody": "now"}, "QbAchievementAward": {"caller": "me", "everybody": "default"}, "QbAchievementAwardRevocation": {"caller": "me", "everybody": "default"}}
+}

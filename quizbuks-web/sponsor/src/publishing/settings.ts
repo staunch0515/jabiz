@@ -198,6 +198,8 @@ export function parseSettings(value: unknown): { settings: PublicationSettings }
       ...(Array.isArray(c.options) ? { options: c.options.filter((o): o is string => typeof o === 'string') } : {}),
       ...(typeof c.min === 'number' ? { min: c.min } : {}),
       ...(typeof c.max === 'number' ? { max: c.max } : {}),
+      ...(isObject(c.params) ? { params: Object.fromEntries(Object.entries(c.params).filter(
+        (entry): entry is [string, string | number] => ['string', 'number'].includes(typeof entry[1]))) } : {}),
     }]
   }) : []
   const audience = oneOf(AUDIENCES, value.audience) ?? 'PUBLIC'

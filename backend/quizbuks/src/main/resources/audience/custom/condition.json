@@ -1,0 +1,9 @@
+{
+  "key": "custom",
+  "order": 160,
+  "name": {"zh": "自定义项目", "en": "Custom items", "ja": "カスタム項目"},
+  "adminName": {"zh": "自定义项目（每条）", "en": "Custom item (each)", "ja": "カスタム項目（1件ごと）"},
+  "group": "custom",
+  "source": "CUSTOM",
+  "kind": "CUSTOM"
+}

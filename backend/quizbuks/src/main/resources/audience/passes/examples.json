@@ -1,0 +1,13 @@
+[
+  {
+    "says": "Two publications passed, whoever published them.",
+    "asks": {"min": 2, "max": 1000},
+    "meets": [
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true}, {"of": "other", "quiz": "a", "passed": true}]}
+    ],
+    "not": [
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true}, {"of": "other", "quiz": "a", "passed": false}]},
+      {}
+    ]
+  }
+]

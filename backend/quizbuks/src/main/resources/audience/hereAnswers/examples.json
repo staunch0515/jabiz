@@ -1,0 +1,15 @@
+[
+  {
+    "says": "At least two answers submitted to this Sponsor.",
+    "asks": {"min": 2, "max": 1000},
+    "meets": [
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true}, {"of": "me", "quiz": "b", "passed": false}]}
+    ],
+    "not": [
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true}]},
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true}, {"of": "other", "quiz": "b", "passed": true}]},
+      {"attempts": [{"of": "me", "quiz": "a", "passed": true}, {"of": "me", "quiz": "b", "state": "IN_PROGRESS"}]},
+      {}
+    ]
+  }
+]

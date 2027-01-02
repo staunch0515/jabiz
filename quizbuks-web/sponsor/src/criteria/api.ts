@@ -152,13 +152,14 @@ export const disableItem = (item: CustomItem) =>
 export const enableItem = (item: CustomItem) =>
   runProcess<ItemOutput>(CRITERIA_IDS.enable, { itemId: item.itemId, baseRevision: item.revision })
 
-/** The criterion an item is to the condition builder: options by their codes, or a number within its bounds. */
+/** The criterion an item is to the condition builder: options with their names, or a number within its bounds. */
 export function criterionOfItem(item: CustomItem): Criterion {
-  return item.answerKind === 'NUMBER'
-    ? { key: item.criterionKey, kind: 'RANGE', options: [], multiple: false, min: item.min ?? 0,
-        max: item.max ?? ITEM_LIMITS.maxNumber }
-    : { key: item.criterionKey, kind: 'SET', options: item.options.map((o) => o.code),
-        multiple: item.answerKind === 'MULTI' }
+  const number = item.answerKind === 'NUMBER'
+  return { key: item.criterionKey, group: 'custom', kind: number ? 'RANGE' : 'SET', atLeast: false, year: false, params: [],
+    // Called by its short name, or its question while it has none (`itemName`).
+    name: Object.values(item.name ?? {}).some((text) => text) ? item.name! : item.question,
+    options: number ? [] : item.options, multiple: item.answerKind === 'MULTI',
+    ...(number ? { min: item.min ?? 0, max: item.max ?? ITEM_LIMITS.maxNumber, ...(item.unit ? { unit: item.unit } : {}) } : {}) }
 }
 
 /**

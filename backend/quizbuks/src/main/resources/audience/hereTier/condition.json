@@ -1,0 +1,12 @@
+{
+  "key": "hereTier",
+  "order": 110,
+  "name": {"zh": "是我的哪一层", "en": "Which of my levels", "ja": "どのレベルか"},
+  "adminName": {"zh": "是发起方的哪一层", "en": "Their level", "ja": "主催者のどのレベルか"},
+  "group": "here",
+  "source": "COMPUTED",
+  "kind": "OPTIONS",
+  "multiple": false,
+  "values": {"template": "qb.sponsor.audience-here-values", "kind": "TIER"},
+  "reads": {"QbTreeLit": {"caller": "me", "everybody": "default"}, "QbTree": {"caller": "default", "everybody": "default"}, "QbTreeLitRevocation": {"caller": "me", "everybody": "default"}}
+}

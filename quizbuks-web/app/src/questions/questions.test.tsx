@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18next from 'i18next'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { questionRows } from '../test/audienceQuestions'
 import App from '../App'
 import { APP } from '../messages'
 import { questionsOf, questionsPath } from '../qb/customItems'
@@ -56,6 +57,8 @@ function server({ items = [TEAS, CUPS] as Record<string, unknown>[], prompted = 
         return json(200, { items: [{ id: 'p1', version: 1, attributes: { displayName: 'Kai', countryCode: 'JP',
           city: null, preferredCurrency: 'JPY', revision: 1 } }], offset: 0, limit: 1 })
       // The rest of the profile page the answered Sponsors are on (Q121f).
+      case '/api/queries/qb.app.audience-questions':
+        return json(200, { items: questionRows, offset: 0, limit: 500 })
       case '/api/datasets/urn:jabiz:dataset:me:QbProfileAttribute/query':
         return json(200, { items: [], offset: 0, limit: 100 })
       case '/api/datasets/urn:jabiz:dataset:default:QbCountry/query':

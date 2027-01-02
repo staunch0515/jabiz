@@ -67,7 +67,6 @@ public final class VideoViews {
     static final String CARD = "card";
     static final String STAFF = "staff";
     static final String CONDITIONS = "conditions";
-    static final String ATTRIBUTES = "attributes";
     static final String MINE = "mine";
     static final String TODAY = "today";
 
@@ -103,14 +102,13 @@ public final class VideoViews {
                 .steps(CallerChecks::refuseBanned)
                 .step("Load the parameters", LoadParams.<ProcessContext>optional(ProcessContext::opTime, PARAMS,
                     QbParams.EXPOSURE_SECONDS, QbParams.VIDEO_VIEW_DAILY_CAP))
-                .step("Load the card, the caller's place on a staff, the conditions and the caller's profile",
+                .step("Load the card, the caller's place on a staff and the conditions",
                     QueryEntities.<ProcessContext>all(
                         PlaySteps.card(ctx -> input(ctx).publicationId(), CARD),
                         QueryEntities.query(QbRewards.defaultDataset(QbRewards.STAFF),
                             ctx -> EntityQuery.builder().where(new QueryPredicate.Eq("userId",
                                 ctx.request().actorId())).limit(QbRewards.MAX_STAFF).build(), STAFF),
                         AudienceRows.conditions(ctx -> input(ctx).publicationId(), CONDITIONS),
-                        AudienceRows.callers(ATTRIBUTES),
                         BlockStart.any()))
                 .compute("Find the video publication", (metadata, ctx) -> {
                     EntityInstance card = PlaySteps.first(ctx, CARD);
@@ -121,8 +119,8 @@ public final class VideoViews {
                             + input(ctx).publicationId() + " not found");
                     }
                 })
-                // What the derived criteria read, only when the conditions name one (no statement otherwise).
-                .steps(b -> AudienceRows.loadDerived(b, CONDITIONS))
+                // Only when the publication has conditions (no statement otherwise).
+                .steps(b -> AudienceRows.match(b, ctx -> input(ctx).publicationId(), CONDITIONS))
                 .steps(b -> PlaySteps.loadRegions(b, ctx -> ctx.request().actorId()))
                 .steps(b -> Invitations.loadForTaker(b,
                     ctx -> video(ctx) && PlaySteps.invited(PlaySteps.first(ctx, CARD))
@@ -179,16 +177,14 @@ public final class VideoViews {
      * at and meeting its conditions; not having blocked it; not kept from its foreign video.
      */
     static boolean visible(ProcessContext ctx, EntityInstance card) {
-        return visible(ctx, card, CONDITIONS, ATTRIBUTES, input(ctx).publicationId());
+        return visible(ctx, card, CONDITIONS, input(ctx).publicationId());
     }
 
     /** The same over what another process read under its own keys ({@link ExposureEligibility}). */
-    static boolean visible(ProcessContext ctx, EntityInstance card, String conditions, String attributes,
-        Object publicationId) {
+    static boolean visible(ProcessContext ctx, EntityInstance card, String conditions, Object publicationId) {
         boolean aimedAt = PlaySteps.invited(card) ? Invitations.mine(ctx) != null
             : Regions.overlaps(PlaySteps.userRegions(ctx), card.get("regions"))
-                && AudienceRows.matches(PlaySteps.list(ctx, conditions), PlaySteps.list(ctx, attributes),
-                    AudienceRows.derived(ctx), ctx.opTime());
+                && AudienceRows.matches(ctx, conditions);
         return aimedAt && !BlockStart.blocked(ctx, card) && !RegionStart.keptOut(ctx, card, publicationId);
     }
 

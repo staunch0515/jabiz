@@ -245,14 +245,4 @@ class TreeLightingIT extends TreeItSupport {
         return userId;
     }
 
-    /** An enabled account with a verified address, as the count template asks. */
-    private static boolean canAnswer(String userId) {
-        List<Map<String, Object>> users = latest("sec_user_version", "user_id", "user_id = '" + userId + "'");
-        if (users.isEmpty()) {
-            return false;
-        }
-        Map<String, Object> user = users.getFirst();
-        return Boolean.TRUE.equals(user.get("enabled")) && user.get("verified_email") != null
-            && String.valueOf(user.get("verified_email")).equalsIgnoreCase(String.valueOf(user.get("email")));
-    }
 }

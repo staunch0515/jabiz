@@ -1,10 +1,8 @@
 /*---
 id: qb.app.publication
 description: One publication's page for a taker (U-20 – U-23) with the caller's own attempt (Q127, of a video publication their watching); none when they cannot see it (F-S8 blocked; F-S2d, a node's prerequisites not lit)
-entities: [QbRegionException, QbBlock, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbPublicationStats, QbStatsRun, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbQuizVersion, QbAttempt, QbPublicationOwner, QbInvitation, QbProfileAttribute, QbPublicationCriterion, QbReferral, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, QbTree, QbTreeNodeDef, QbTreeVersion, QbAchievement, SysParam, SecUser, QbProfile, QbVideoView]
+entities: [QbRegionException, QbBlock, QbPublicationCard, QbPublicationCounter, QbPublicationStartCounter, QbPublicationStats, QbStatsRun, QbWallet, QbCountry, QbSponsor, QbSponsorPage, QbQuizVersion, QbAttempt, QbPublicationOwner, QbInvitation, QbPublicationCriterion, QbReferral, QbTreeNode, QbTreeLit, QbTreeLitRevocation, QbAchievementAward, QbAchievementAwardRevocation, QbTree, QbTreeNodeDef, QbTreeVersion, QbAchievement, SysParam, QbVideoView]
 datasets:
-  QbProfile: urn:jabiz:dataset:me:QbProfile
-  SecUser: urn:jabiz:dataset:me:SecUser
   QbRegionException: urn:jabiz:dataset:public:QbRegionException
   QbBlock: urn:jabiz:dataset:me:QbBlock
   QbPublicationCard: urn:jabiz:dataset:default:QbPublicationCard
@@ -18,7 +16,6 @@ datasets:
   QbSponsorPage: urn:jabiz:dataset:public:QbSponsorPage
   QbQuizVersion: urn:jabiz:dataset:default:QbQuizVersion
   QbAttempt: urn:jabiz:dataset:taker:QbAttempt
-  QbProfileAttribute: urn:jabiz:dataset:me:QbProfileAttribute
   QbPublicationCriterion: urn:jabiz:dataset:default:QbPublicationCriterion
   QbTreeNode: urn:jabiz:dataset:default:QbTreeNode
   QbTreeLit: urn:jabiz:dataset:me:QbTreeLit
@@ -147,94 +144,17 @@ permissions: [qb.play]
 -- card's introLead) and is never started; canView says whether the caller may watch it now: shown, matched, not kept
 -- from its foreign video and not blocked, the conditions QB_VIDEO_VIEW_REPORT decides again by a start's definitions
 -- (VideoAudienceIT compares). viewedAt: when the caller's watching counted; having watched it, they still see its row.
--- Q119r: the rows matching reads: what takers told (and their city), and the derived criteria worked out from their
--- account and what they did (audience.AudienceDerived is the one definition; AudienceIT compares): the account's
--- language (else the application's default, AudienceCriteria.FALLBACK_LANGUAGE), the month they became a scholar (the
--- first lighting not revoked of the node qb.tree.gate.scholar-node names, else their profile's creation; year * 12 +
--- month - 1 in UTC), the publications they passed (their own attempts, at most 1000) and the official Sponsor's
--- achievements they hold. Stored rows of those keys are never written; they are left out all the same.
-WITH official AS (
-    SELECT lower(nullif(trim(CAST(op.{{SysParam.value}} AS text)), '')) AS o_owner
-    FROM {{SysParam}} op
-    WHERE op.{{SysParam.paramKey}} = 'qb.achievement.official-owner'
-), scholar_gate AS (
-    SELECT split_part(gp.{{SysParam.value}}, '/', 1) AS g_tree, split_part(gp.{{SysParam.value}}, '/', 2) AS g_node
-    FROM {{SysParam}} gp
-    WHERE gp.{{SysParam.paramKey}} = 'qb.tree.gate.scholar-node'
-      AND gp.{{SysParam.value}} ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-), mr0 AS (
-    SELECT pa.{{QbProfileAttribute.criterionKey}} AS m_key, pa.{{QbProfileAttribute.valueCode}} AS m_code,
-           pa.{{QbProfileAttribute.valueNumber}} AS m_number
-    FROM {{QbProfileAttribute}} pa
-    WHERE pa.{{QbProfileAttribute.criterionKey}} NOT IN ('language', 'tenure', 'passes', 'platformAchievement', 'hereAnswered', 'herePassed',
-                                                 'hereAnswers', 'hereTier', 'hereAchievement')
-    UNION ALL
-    SELECT 'language', lower(split_part(replace(coalesce(nullif(trim(au.{{SecUser.locale}}), ''), 'en'), '_', '-'), '-', 1)),
-           NULL
-    FROM {{SecUser}} au
-    UNION ALL
-    SELECT 'tenure', NULL,
-           CAST(EXTRACT(YEAR FROM s.since AT TIME ZONE 'UTC') * 12 + EXTRACT(MONTH FROM s.since AT TIME ZONE 'UTC') - 1
-                AS numeric)
-    FROM (SELECT coalesce((SELECT min(gl.{{QbTreeLit.litAt}})
-                           FROM {{QbTreeLit}} gl
-                           JOIN scholar_gate sg ON gl.{{QbTreeLit.treeId}} = sg.g_tree AND gl.{{QbTreeLit.nodeId}} = sg.g_node
-                           WHERE gl.{{QbTreeLit.subjectKind}} = 'USER'
-                             AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} gr
-                                             WHERE gr.{{QbTreeLitRevocation.litId}} = CAST(gl.{{QbTreeLit.litId}} AS text))),
-                          mp.{{QbProfile.createdAt}}) AS since
-          FROM {{QbProfile}} mp) s
-    UNION ALL
-    SELECT 'passes', NULL, CAST(least(count(DISTINCT pt.{{QbAttempt.publicationId}}), 1000) AS numeric)
-    FROM {{QbAttempt}} pt
-    WHERE pt.{{QbAttempt.passed}} IS TRUE AND pt.{{QbAttempt.onBehalfOf}} IS NULL
-    UNION ALL
-    SELECT 'platformAchievement', CAST(oa.{{QbAchievementAward.achievementId}} AS text), NULL
-    FROM {{QbAchievementAward}} oa
-    JOIN official o ON o.o_owner = lower(oa.{{QbAchievementAward.ownerId}})
-    WHERE oa.{{QbAchievementAward.subjectKind}} = 'USER'
-      AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} orv
-                      WHERE orv.{{QbAchievementAwardRevocation.awardId}} = CAST(oa.{{QbAchievementAward.awardId}} AS text))
-), mr AS (
-    SELECT m_key, m_code, m_number, CAST(NULL AS text) AS m_owner FROM mr0
-    UNION ALL
-    -- Q126: a fail that may still be retaken (it has a round) is not counted until a pass replaces it.
-    -- P30 (「在我这里」, audience.AudienceDerived.Here): the caller's own submitted attempts at a publisher's
-    -- publications (the quizzes answered, passed, and how many), the nodes of a Sponsor's graphs they lit and the
-    -- achievements they hold, each with its publisher in m_owner (a condition reads only its publication's publisher's).
-    SELECT 'hereAnswered', CAST(hc.{{QbPublicationCard.quizId}} AS text), NULL, ha.{{QbAttempt.publisherId}}
-    FROM {{QbAttempt}} ha
-    JOIN {{QbPublicationCard}} hc ON hc.{{QbPublicationCard.publicationId}} = ha.{{QbAttempt.publicationId}}
-    WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
-      AND (ha.{{QbAttempt.round}} IS NULL OR ha.{{QbAttempt.passed}} IS TRUE)
-      AND hc.{{QbPublicationCard.quizId}} IS NOT NULL
-    UNION ALL
-    SELECT 'herePassed', CAST(hc.{{QbPublicationCard.quizId}} AS text), NULL, ha.{{QbAttempt.publisherId}}
-    FROM {{QbAttempt}} ha
-    JOIN {{QbPublicationCard}} hc ON hc.{{QbPublicationCard.publicationId}} = ha.{{QbAttempt.publicationId}}
-    WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
-      AND (ha.{{QbAttempt.round}} IS NULL OR ha.{{QbAttempt.passed}} IS TRUE)
-      AND ha.{{QbAttempt.passed}} IS TRUE AND hc.{{QbPublicationCard.quizId}} IS NOT NULL
-    UNION ALL
-    SELECT 'hereAnswers', NULL, CAST(least(count(*), 1000) AS numeric), ha.{{QbAttempt.publisherId}}
-    FROM {{QbAttempt}} ha
-    WHERE ha.{{QbAttempt.status}} = 'SUBMITTED' AND ha.{{QbAttempt.onBehalfOf}} IS NULL
-      AND (ha.{{QbAttempt.round}} IS NULL OR ha.{{QbAttempt.passed}} IS TRUE)
-    GROUP BY ha.{{QbAttempt.publisherId}}
-    UNION ALL
-    SELECT 'hereTier', ht.{{QbTreeLit.nodeId}}, NULL, tt.{{QbTree.ownerId}}
-    FROM {{QbTreeLit}} ht
-    JOIN {{QbTree}} tt ON CAST(tt.{{QbTree.treeId}} AS text) = ht.{{QbTreeLit.treeId}} AND tt.{{QbTree.ownerKind}} = 'SPONSOR'
-    WHERE ht.{{QbTreeLit.subjectKind}} = 'USER'
-      AND NOT EXISTS (SELECT 1 FROM {{QbTreeLitRevocation}} hr
-                      WHERE hr.{{QbTreeLitRevocation.litId}} = CAST(ht.{{QbTreeLit.litId}} AS text))
-    UNION ALL
-    SELECT 'hereAchievement', CAST(hw.{{QbAchievementAward.achievementId}} AS text), NULL, hw.{{QbAchievementAward.ownerId}}
-    FROM {{QbAchievementAward}} hw
-    WHERE hw.{{QbAchievementAward.subjectKind}} = 'USER'
-      AND NOT EXISTS (SELECT 1 FROM {{QbAchievementAwardRevocation}} hwr
-                      WHERE hwr.{{QbAchievementAwardRevocation.awardId}} = CAST(hw.{{QbAchievementAward.awardId}} AS text))
-)
+-- The matching conditions (audience/README.md): `asked` are the conditions in question, `mr` what the caller told and what
+-- is worked out of them (only for the conditions asked about), `unmet` the conditions nothing of theirs meets. The build
+-- writes these parts from the conditions' folders, the same here, in the start's check and in the count.
+WITH asked AS (
+-- @audience:columns
+    FROM {{QbPublicationCriterion}} pc
+    WHERE pc.{{QbPublicationCriterion.publicationId}} = CAST(:publicationId AS uuid)
+),
+-- @audience:rows caller
+,
+-- @audience:unmet
 SELECT
     d.publicationId AS publicationId,
     d.name AS name,
@@ -473,23 +393,7 @@ SELECT
              AND coalesce(w.{{QbWallet.balance}} - w.{{QbWallet.held}}, 0) >= c.{{QbPublicationCard.maxReward}}))
     AND own.{{QbPublicationOwner.publicationId}} IS NULL AS startable,
     -- Q47: an invited publication takes its list; a public one the caller's profile meeting its conditions.
-    (c.{{QbPublicationCard.audience}} = 'INVITED' OR NOT EXISTS (
-         SELECT 1 FROM {{QbPublicationCriterion}} pc
-         WHERE pc.{{QbPublicationCriterion.publicationId}} = c.{{QbPublicationCard.publicationId}}
-         GROUP BY pc.{{QbPublicationCriterion.criterionKey}}
-         HAVING NOT bool_or(EXISTS (
-             SELECT 1 FROM mr pa
-             WHERE pa.m_key = pc.{{QbPublicationCriterion.criterionKey}}
-            AND (pa.m_owner IS NULL OR pa.m_owner = pc.{{QbPublicationCriterion.publisherId}})
-               AND (pa.m_code = pc.{{QbPublicationCriterion.valueCode}}
-                    OR (pc.{{QbPublicationCriterion.minValue}} IS NOT NULL
-                        AND CASE pc.{{QbPublicationCriterion.measure}}
-                                WHEN 'YEARS_SINCE' THEN EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC')
-                                    - pa.m_number
-                                WHEN 'MONTHS_SINCE' THEN LEAST(EXTRACT(YEAR FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') * 12
-                                    + EXTRACT(MONTH FROM CAST(:at AS timestamptz) AT TIME ZONE 'UTC') - 1 - pa.m_number, 120)
-                                ELSE pa.m_number END
-                            BETWEEN pc.{{QbPublicationCriterion.minValue}} AND pc.{{QbPublicationCriterion.maxValue}})))))) AS matched,
+    (c.{{QbPublicationCard.audience}} = 'INVITED' OR NOT EXISTS (SELECT 1 FROM unmet)) AS matched,
     -- F-S2b1: bound to a knowledge graph's node, the caller has lit now every node it wants lit before answering, and
     -- the node is in effect (tree.TreeLights and play.TreeGate are the definition; qb.app.feed and
     -- qb.system.audience-count write the same; TreeLightsIT compares). The view holds the caller's own records only.
@@ -609,7 +513,8 @@ SELECT
     (CAST(c.{{QbPublicationCard.publicationId}} AS text) = (SELECT lower(trim(CAST(bp.{{SysParam.value}} AS text)))
          FROM {{SysParam}} bp WHERE bp.{{SysParam.paramKey}} = 'qb.become-sponsor.publication')
      OR (c.{{QbPublicationCard.publisherKind}} = 'SPONSOR'
-         AND lower(c.{{QbPublicationCard.publisherId}}) = (SELECT o.o_owner FROM official o)
+         AND lower(c.{{QbPublicationCard.publisherId}}) = (SELECT lower(nullif(trim(CAST(op.{{SysParam.value}} AS text)), '')) FROM {{SysParam}} op
+             WHERE op.{{SysParam.paramKey}} = 'qb.achievement.official-owner')
          AND c.{{QbPublicationCard.maxReward}} = 0
          AND coalesce(c.{{QbPublicationCard.rewardMethod}}, 'PLATFORM') = 'PLATFORM'
          AND coalesce(c.{{QbPublicationCard.entryFee}}, 0) = 0

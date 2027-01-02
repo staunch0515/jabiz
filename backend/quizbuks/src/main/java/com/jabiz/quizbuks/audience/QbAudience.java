@@ -24,7 +24,7 @@ public final class QbAudience {
     public static final String MY_ATTRIBUTE_DATASET = "urn:jabiz:dataset:me:" + ATTRIBUTE;
     /**
      * Q119r: the caller's own account (the platform's user), read only: the language matching reads
-     * ({@code AudienceDerived}); the templates and processes that match the caller read it here.
+     * ({@code audience/language}); the templates and processes that match the caller read it here.
      */
     public static final String MY_ACCOUNT_DATASET = "urn:jabiz:dataset:me:SecUser";
     public static final String CRITERION_DATASET = "urn:jabiz:dataset:default:" + CRITERION;
@@ -32,6 +32,8 @@ public final class QbAudience {
 
     /** A criterion's key: a built-in criterion's name, or a custom item's c- and 32 hex digits (Q119d, V140). */
     public static final int KEY_LENGTH = 40;
+
+    public static final int PARAMS_LENGTH = 1000;
 
     /** How many rows one save writes at most: every option of every criterion. */
     public static final int MAX_ROWS = 200;
@@ -69,10 +71,12 @@ public final class QbAudience {
         eb.field("minValue", f -> f.physicalColumn("min_value").immutable(true).asNumeric(6, 0));
         eb.field("maxValue", f -> f.physicalColumn("max_value").immutable(true).asNumeric(6, 0));
         eb.field("measure", f -> f.physicalColumn("measure").immutable(true).asText(12));
+        // What a condition worked out with parameters is asked with, as JSON in its definition's order.
+        eb.field("params", f -> f.physicalColumn("params").immutable(true).asText(PARAMS_LENGTH));
         eb.field("version", f -> f.physicalColumn("version").asVersion());
         eb.unique("uk_qb_publication_criterion", "publicationId", "criterionKey", "valueCode");
         eb.listView("default", lv -> lv
-            .columns("publicationId", "criterionKey", "valueCode", "minValue", "maxValue")
+            .columns("publicationId", "criterionKey", "valueCode", "minValue", "maxValue", "params")
             .filters("publicationId", "publisherKind", "publisherId", "criterionKey")
             .sorts("criterionKey", "valueCode")
             .defaultSort("criterionKey", true));

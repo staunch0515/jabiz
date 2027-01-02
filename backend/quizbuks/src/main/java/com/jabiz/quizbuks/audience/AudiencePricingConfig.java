@@ -71,6 +71,12 @@ public class AudiencePricingConfig {
     }
 
     @Bean
+    ProcessDefinition<AudienceConditionProcesses.ConditionInput, AudienceConditionProcesses.ConditionOutput, ProcessContext>
+        qbAudienceConditionSave() {
+        return AudienceConditionProcesses.save();
+    }
+
+    @Bean
     ProcessDefinition<AudiencePricingProcesses.PricesInput, AudiencePricingProcesses.PricesOutput, ProcessContext>
         qbAudiencePricesSet() {
         return AudiencePricingProcesses.pricesSet();

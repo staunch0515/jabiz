@@ -5,13 +5,20 @@ import userEvent from '@testing-library/user-event'
 import i18next from 'i18next'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ANSWERED_CRITERIA, CRITERIA, criterionOf, type Condition } from '../qb/audience'
+import { type Condition } from '../qb/audience'
+import { CATALOG_PATH, catalogRows } from '../test/audienceCatalog'
 import { AudienceConditions, useConditionLine } from './AudienceConditions'
 
-// Q119r (board S11 「加条件」): the criteria the board draws that were not there: 城市, 使用的语言 and 在好好学习吧's three,
-// and 茶. Their values are not drawn: built like the other popovers.
+// Q119r (board S11 「加条件」): the conditions as the server describes them: 城市, 使用的语言, 在好好学习吧's, and
+// those headquarters add. Their values are not drawn: built like the other popovers.
 
 const FRIEND = '0193a5b2-7c3d-7e8f-9a0b-1c2d3e4f5a6b'
+
+// Two headquarters added: a number, and a code learners type.
+const ADDED = { group: 'profile', source: 'ANSWER', question: null, options: [], order: 900 }
+const CHILDREN = { ...ADDED, key: 'q-children', kind: 'NUMBER', name: { zh: '孩子人数' }, unit: { zh: '个' }, min: 0, max: 15 }
+const MEMBER = { ...ADDED, key: 'q-member', kind: 'CODE', name: { zh: '会员号' }, unit: null, min: 4, max: 6,
+  codeChars: 'DIGITS' }
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -22,8 +29,13 @@ function serve() {
     const request = input instanceof Request ? input
       : new Request(new URL(String(input), window.location.origin), { method: init?.method, body: init?.body })
     const path = decodeURIComponent(new URL(request.url, window.location.origin).pathname)
+    if (path === CATALOG_PATH) return json(200, { items: catalogRows([CHILDREN, MEMBER]), offset: 0, limit: 500 })
+    if (path === '/api/queries/qb.sponsor.audience-topics') {
+      return json(200, { items: [{ kind: 'TOPIC', valueId: 'tea', name: JSON.stringify({ zh: '茶', en: 'Tea' }) },
+        { kind: 'TOPIC', valueId: 'ramen', name: JSON.stringify({ zh: '拉面', en: 'Ramen' }) }], offset: 0, limit: 1000 })
+    }
     if (path === '/api/queries/qb.sponsor.platform-achievements') {
-      return json(200, { items: [{ achievementId: FRIEND, name: JSON.stringify({ zh: '平台之友', en: 'Platform friend' }) }],
+      return json(200, { items: [{ kind: 'PLATFORM_ACHIEVEMENT', valueId: FRIEND, name: JSON.stringify({ zh: '平台之友', en: 'Platform friend' }) }],
         offset: 0, limit: 1000 })
     }
     return json(200, { items: [], offset: 0, limit: 100 })
@@ -56,14 +68,6 @@ afterEach(() => {
 })
 
 describe('the criteria S11 adds (Q119r)', () => {
-  it('mirrors AudienceCriteria: 茶 after 美食, the new keys, and only the answered ones on the answers\' page', () => {
-    expect(criterionOf('interest')?.options.slice(0, 3)).toEqual(['FOOD', 'TEA', 'TRAVEL'])
-    expect(CRITERIA.map((criterion) => criterion.key)).toEqual(['gender', 'age', 'occupation', 'interest', 'city',
-      'language', 'tenure', 'passes', 'platformAchievement', 'hereAnswered', 'herePassed', 'hereAnswers', 'hereTier',
-      'hereAchievement'])
-    expect(ANSWERED_CRITERIA.map((criterion) => criterion.key)).toEqual(['gender', 'age', 'occupation', 'interest'])
-  })
-
   it('shows each new condition\'s row and line, and edits them in their popovers', async () => {
     serve()
     const changes = vi.fn()
@@ -76,6 +80,7 @@ describe('the criteria S11 adds (Q119r)', () => {
       { key: 'platformAchievement', options: [FRIEND] },
     ], changes)
     const row = (key: string) => screen.getByTestId(`audience-${key}`)
+    await screen.findByTestId('audience-interest')
     expect(row('interest')).toHaveTextContent('兴趣学者资料包含任一茶旅行')
     expect(row('city')).toHaveTextContent('城市学者资料是其中之一上海东京')
     expect(row('language')).toHaveTextContent('使用的语言学者资料是其中之一中文')
@@ -123,14 +128,59 @@ describe('the criteria S11 adds (Q119r)', () => {
     serve()
     const changes = vi.fn()
     renderBuilder([], changes)
+    await screen.findByTestId('audience-passes-on')
     const platform = within(screen.getByTestId('audience-add')).getByRole('group', { name: '在好好学习吧' })
     expect(within(platform).getAllByRole('button').map((b) => b.textContent))
-      .toEqual(['成为学者多久', '一共合格几次', '有平台的某个成就'])
+      .toEqual(['成为学者多久', '一共合格几次', '有平台的某个成就', '某个主题的近期水平'])
     await userEvent.click(screen.getByTestId('audience-passes-on'))
     expect(changes).toHaveBeenLastCalledWith([{ key: 'passes', min: 1, max: 1000 }])
     expect(screen.getByTestId('audience-passes-cmp')).toHaveTextContent('至少')
     await userEvent.click(screen.getByTestId('audience-platformAchievement-on'))
     expect(changes).toHaveBeenLastCalledWith([{ key: 'passes', min: 1, max: 1000 },
       { key: 'platformAchievement', options: [] }])
+  })
+
+  it('draws a computed condition\'s boxes from its description, and reads it in a line', async () => {
+    serve()
+    const changes = vi.fn()
+    const { container } = renderBuilder([], changes)
+    await userEvent.click(await screen.findByTestId('audience-topicLevel-on'))
+    expect(changes).toHaveBeenLastCalledWith([{ key: 'topicLevel', params: { topic: null, days: 90, passed: 3, average: 80 } }])
+    const boxes = screen.getByTestId('audience-topicLevel-values')
+    expect(boxes).toHaveTextContent('看最近多少天天7–365至少合格次1–50')
+    await expectAccessible(container)
+    await userEvent.click(within(boxes).getByTestId('audience-topicLevel-topic'))
+    await userEvent.type(await screen.findByTestId('audience-topicLevel-topic-find'), '茶')
+    await userEvent.click(screen.getByTestId('audience-topicLevel-topic-option'))
+    await userEvent.clear(within(boxes).getByTestId('audience-topicLevel-days'))
+    await userEvent.type(within(boxes).getByTestId('audience-topicLevel-days'), '30')
+    expect(changes).toHaveBeenLastCalledWith([{ key: 'topicLevel',
+      params: { topic: 'tea', days: 30, passed: 3, average: 80 } }])
+    expect(screen.getByTestId('lines')).toHaveTextContent('某个主题的近期水平：茶：最近 30 天至少合格 3 次，平均 80 分以上')
+  })
+
+  it('offers what headquarters added: a number compared any way, and a code typed in its form', async () => {
+    serve()
+    const changes = vi.fn()
+    renderBuilder([], changes)
+    await userEvent.click(await screen.findByTestId('audience-q-children-on'))
+    expect(changes).toHaveBeenLastCalledWith([{ key: 'q-children', min: 0, max: 15 }])
+    await userEvent.click(screen.getByTestId('audience-q-children-cmp'))
+    await userEvent.click(await screen.findByRole('option', { name: '在之间' }))
+    await userEvent.click(screen.getByTestId('audience-q-children-values'))
+    const editor = await screen.findByTestId('audience-q-children-editor')
+    // Both ends, though they still stand at the condition's own bounds.
+    await userEvent.clear(within(editor).getByTestId('audience-q-children-max'))
+    await userEvent.type(within(editor).getByTestId('audience-q-children-max'), '3')
+    expect(changes).toHaveBeenLastCalledWith([{ key: 'q-children', min: 0, max: 3 }])
+    await userEvent.keyboard('{Escape}')
+
+    await userEvent.click(screen.getByTestId('audience-q-member-on'))
+    await userEvent.click(screen.getByTestId('audience-q-member-values'))
+    const codes = await screen.findByTestId('audience-q-member-editor')
+    await userEvent.type(within(codes).getByTestId('audience-q-member-code'), '12')
+    expect(within(codes).getByTestId('audience-q-member-add')).toBeDisabled()
+    await userEvent.type(within(codes).getByTestId('audience-q-member-code'), '34{Enter}')
+    expect(changes).toHaveBeenLastCalledWith([{ key: 'q-children', min: 0, max: 3 }, { key: 'q-member', options: ['1234'] }])
   })
 })

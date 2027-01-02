@@ -167,7 +167,7 @@ class AiCancelIT extends AiItSupport {
         String sponsor = newSponsor("ai-cancel-retry-" + UUID.randomUUID());
         String token = sponsorFull(sponsor);
         List<String> quiz = quizWithArticle(token, title(), "Material for a slow provider.");
-        // Attempt 1 gets no answer in time (the tests' request timeout is 2 s): charged its estimate, then a retry waits.
+        // Attempt 1 gets no answer in time (the tests' request timeout is 4 s): charged its estimate, then a retry waits.
         CLAUDE.script(MESSAGES, answer("claude-opus-5-5", "end_turn", questions(1), 100, 100)
             .after(Duration.ofSeconds(5)));
         Map<String, Object> queued = request(token, quiz.get(0), List.of(quiz.get(1)), 1);

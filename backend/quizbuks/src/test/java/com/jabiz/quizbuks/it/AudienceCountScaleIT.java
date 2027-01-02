@@ -5,11 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jabiz.quizbuks.QbPermissions;
 import com.jabiz.quizbuks.setup.QbParams;
 import com.jabiz.runtime.test.TestTokens;
-import org.junit.jupiter.api.MethodOrderer;
-import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
-import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.sql.Connection;
@@ -28,42 +25,22 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * P31 (sponsor walk A, S11-3): {@code qb.system.audience-count} looked up each taker's rows once per condition through
- * a union PostgreSQL could not narrow to the taker, so its work grew with the takers squared (at 20,000 takers one
- * condition did not finish in ten minutes). The rewrite works out the conditions met once for everybody.
- *
- * <p>Two checks on takers written straight into the tables (cloned from one made through the processes), with the
- * conditions written straight into the publication's rows (the template reads only them):
- * <ul>
- *   <li>the rewrite counts as the template did before it ({@code p31-before/audience-count-before.sql}, loaded only
- *   in this class's context): the total, the steps (each taker's first condition not met, by the order) and the
- *   reach, for every kind of key - answers, the city, custom items, and the derived language, tenure, passes and
- *   platform achievements;</li>
- *   <li>the database work (shared buffers of {@code EXPLAIN (ANALYZE, BUFFERS)} of the statement as it ran, which
- *   does not depend on the machine's load) grows with the takers, not their square: four times the takers costs well
- *   under eight times the buffers.</li>
- * </ul>
- * Both templates run straight on the database as the platform rendered them (the old one passes the API's 5 seconds
- * already at a hundred takers, which was the walk's timeout). When a later change gives the count another meaning, the first check has done its job: compare with
- * {@code AudienceIT}'s Java match instead, and drop the old copy.
+ * P31 (sponsor walk A, S11-3): {@code qb.system.audience-count} works out the conditions met once for everybody, so its
+ * work (shared buffers of {@code EXPLAIN (ANALYZE, BUFFERS)} of the statement as it ran, which does not depend on the
+ * machine's load) grows with the takers, not their square: four times the takers costs well under eight times the
+ * buffers. On takers written straight into the tables (cloned from one made through the processes) with answers, custom
+ * items, attempts, lightings and awards; every condition made by a folder ({@code audience/}) is asked. What each
+ * condition means is {@code AudienceExamplesIT}'s.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = {
-    "it.sql-log.enabled=true",
-    "jabiz.sql-templates.locations=classpath*:queries/**/*.sql,classpath*:p31-before/*.sql"})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = "it.sql-log.enabled=true")
 class AudienceCountScaleIT extends TreeItSupport {
 
     static final String NEW = "qb.system.audience-count";
-    static final String OLD = "qb.test.audience-count-before-p31";
-    static final String MARKER_OLD = "-- P31 before";
     static final String MARKER_NEW = "met AS MATERIALIZED";
 
-    /**
-     * Enough for every kind of result (the seeded patterns repeat within a few dozen takers); kept
-     * small because the old template's work grows with its square (the whole class runs in a CI shard).
-     */
-    static final int EQUIVALENCE_TAKERS = 48;
+    /** Enough for every kind of result (the seeded patterns repeat within a few dozen takers). */
+    static final int SMALL = 48;
 
     static final String CUSTOM_SINGLE = "c-" + "0123456789abcdef0123456789abcdef";
     static final String CUSTOM_NUMBER = "c-" + "fedcba9876543210fedcba9876543210";
@@ -84,13 +61,17 @@ class AudienceCountScaleIT extends TreeItSupport {
     int seeded;
 
     /** One condition row: a code, or a range of a measure. */
-    record Cond(String key, String code, Integer min, Integer max, String measure) {
+    record Cond(String key, String code, Integer min, Integer max, String measure, String params) {
         static Cond code(String key, String code) {
-            return new Cond(key, code, null, null, null);
+            return new Cond(key, code, null, null, null, null);
         }
 
         static Cond range(String key, int min, int max, String measure) {
-            return new Cond(key, null, min, max, measure);
+            return new Cond(key, null, min, max, measure, null);
+        }
+
+        static Cond params(String key, String params) {
+            return new Cond(key, null, null, null, null, params);
         }
     }
 
@@ -241,9 +222,9 @@ class AudienceCountScaleIT extends TreeItSupport {
         execute("DELETE FROM qb_publication_criterion WHERE publication_id = CAST(? AS uuid)", publicationId);
         for (Cond c : conditions) {
             execute("INSERT INTO qb_publication_criterion (criterion_id, publication_id, publisher_kind, publisher_id, "
-                + "criterion_key, value_code, min_value, max_value, measure, version) "
-                + "VALUES (CAST(gen_random_uuid() AS text), CAST(? AS uuid), 'SPONSOR', ?, ?, ?, ?, ?, ?, 1)",
-                publicationId, sponsor, c.key(), c.code(), c.min(), c.max(), c.measure());
+                + "criterion_key, value_code, min_value, max_value, measure, params, version) "
+                + "VALUES (CAST(gen_random_uuid() AS text), CAST(? AS uuid), 'SPONSOR', ?, ?, ?, ?, ?, ?, ?, 1)",
+                publicationId, sponsor, c.key(), c.code(), c.min(), c.max(), c.measure(), c.params());
         }
     }
 
@@ -255,20 +236,14 @@ class AudienceCountScaleIT extends TreeItSupport {
     /** A template as the platform rendered it, with what it bound; {@code regions} and {@code order} at their places. */
     record Rendering(String sql, List<Object> values, List<Integer> regionsAt, List<Integer> orderAt) {}
 
-    Rendering renderedOld;
     Rendering renderedNew;
 
-    /**
-     * Each template rendered once through the API (on one taker: the old one within the 5 seconds), so that both can
-     * be run straight on the database afterwards: the old one takes longer than the API allows already at a few
-     * hundred takers, which is the point.
-     */
+    /** The template rendered once through the API, to be run straight on the database afterwards. */
     void render() {
         if (renderedNew != null) {
             return;
         }
         conditions(List.of());
-        renderedOld = render(OLD, MARKER_OLD);
         renderedNew = render(NEW, MARKER_NEW);
     }
 
@@ -364,111 +339,32 @@ class AudienceCountScaleIT extends TreeItSupport {
 
     // ---- the checks
 
-    static final List<List<Cond>> SETS = List.of(
-        List.of(),
-        List.of(Cond.code("interest", "PETS")),
-        List.of(Cond.code("interest", "TEA"), Cond.code("interest", "BOOKS"), Cond.code("gender", "FEMALE"),
-            Cond.code("gender", "NO_ANSWER")),
-        List.of(Cond.range("age", 20, 40, "YEARS_SINCE"), Cond.code("city", "JP:东京")),
-        List.of(Cond.code(CUSTOM_SINGLE, "o1"), Cond.range(CUSTOM_NUMBER, 3, 8, "VALUE")),
-        List.of(Cond.code("language", "ja"), Cond.code("language", "en")),
-        List.of(Cond.range("tenure", 6, 120, "MONTHS_SINCE")),
-        List.of(Cond.range("passes", 1, 1000, "VALUE")),
-        List.of(Cond.range("passes", 2, 2, "VALUE"), Cond.code("platformAchievement", "ach-a")),
-        List.of(Cond.code("interest", "PETS"), Cond.code("interest", "MUSIC"), Cond.code("gender", "MALE"),
-            Cond.range("age", 18, 65, "YEARS_SINCE"), Cond.code(CUSTOM_SINGLE, "o2"),
-            Cond.range(CUSTOM_NUMBER, 0, 10, "VALUE"), Cond.code("language", "zh"), Cond.code("language", "ja"),
-            Cond.range("tenure", 1, 120, "MONTHS_SINCE"), Cond.range("passes", 1, 1000, "VALUE"),
-            Cond.code("platformAchievement", "ach-b"), Cond.code("city", "JP:东京")));
-
-    /** P30 (在我这里): what takers did at the sponsor's own, alone and with the others. */
-    List<List<Cond>> hereSets() {
-        return List.of(
-            List.of(Cond.code("hereAnswered", hereQuizzes.get(0))),
-            List.of(Cond.code("herePassed", hereQuizzes.get(1)), Cond.code("herePassed", hereQuizzes.get(0))),
-            List.of(Cond.range("hereAnswers", 2, 1000, "VALUE")),
-            List.of(Cond.code("hereTier", hereTree.advanced()), Cond.code("hereTier", hereTree.basics())),
-            List.of(Cond.code("hereAchievement", "ach-s")),
-            // Another owner's achievement under the sponsor's key: nobody.
-            List.of(Cond.code("hereAchievement", "ach-a")),
-            List.of(Cond.code("hereAnswered", hereQuizzes.get(1)), Cond.range("hereAnswers", 1, 1, "VALUE"),
-                Cond.code("hereTier", hereTree.basics()), Cond.code("interest", "MUSIC"),
-                Cond.range("passes", 1, 1000, "VALUE"), Cond.code("platformAchievement", "ach-a"),
-                Cond.code("herePassed", hereQuizzes.get(0)), Cond.code(CUSTOM_SINGLE, "o1")));
-    }
-
-    /** Orders to try with a set: none, the set's keys forward and backward, and one naming a key not in the set. */
-    static List<String> orders(List<Cond> set) {
-        List<String> keys = set.stream().map(Cond::key).distinct().toList();
-        List<String> backward = new ArrayList<>(keys);
-        java.util.Collections.reverse(backward);
-        List<String> partial = new ArrayList<>(List.of("occupation"));
-        partial.addAll(keys.subList(0, keys.size() / 2));
-        return List.of("", String.join(",", keys), String.join(",", backward), String.join(",", partial));
-    }
-
     @Test
-    @Order(1)
-    void theRewriteCountsAsTheTemplateBeforeIt() {
-        setUp();
-        render();
-        seedTo(EQUIVALENCE_TAKERS);
-        int compared = 0;
-        List<List<Cond>> sets = new ArrayList<>(SETS);
-        sets.addAll(hereSets());
-        for (List<Cond> set : sets) {
-            conditions(set);
-            for (String order : orders(set)) {
-                for (String regions : java.util.Arrays.asList(null, "JP", "CN,US")) {
-                    Map<String, String> before = direct(renderedOld, regions, order);
-                    assertThat(direct(renderedNew, regions, order)).as(set + " order " + order + " regions " + regions)
-                        .isEqualTo(before);
-                    compared++;
-                }
-            }
-        }
-        // The sponsor's own data tells takers apart (some, not all), and another owner's achievement counts for nobody.
-        List<List<Cond>> here = hereSets();
-        for (int i = 0; i < here.size() - 1; i++) {
-            conditions(here.get(i));
-            Map<String, String> row = direct(renderedNew, null, "");
-            long takers = Long.parseLong(row.get("takers"));
-            if (i == 5) {
-                assertThat(takers).as("another owner's achievement").isZero();
-            } else {
-                assertThat(takers).as(here.get(i).toString()).isPositive().isLessThan(Long.parseLong(row.get("reached")));
-            }
-        }
-        // The data reaches every kind of result, and the API gives what the statement gives.
-        conditions(SETS.getLast());
-        String order = orders(SETS.getLast()).get(1);
-        Map<String, Object> all = count(NEW, null, order);
-        System.out.printf("AudienceCountScaleIT: %d comparisons; all conditions: %s%n", compared, all);
-        assertThat(((Number) all.get("reached")).longValue()).isGreaterThan(10);
-        assertThat(all.get("takers").toString()).isEqualTo(direct(renderedNew, null, order).get("takers"));
-    }
-
-    @Test
-    @Order(2)
     void theWorkGrowsWithTheTakersNotTheirSquare() {
         setUp();
         render();
-        seedTo(EQUIVALENCE_TAKERS);
-        int small = seeded;
-        // An answer, a custom item and two derived keys.
+        seedTo(SMALL);
+        // An answer, a custom item and every computed condition (not met by all: each is worked out whatever the others say).
         List<Cond> set = List.of(Cond.code("interest", "PETS"), Cond.range(CUSTOM_NUMBER, 0, 10, "VALUE"),
-            Cond.code("language", "ja"), Cond.range("passes", 1, 1000, "VALUE"));
-        String order = orders(set).get(1);
+            Cond.code("language", "ja"), Cond.range("passes", 1, 1000, "VALUE"), Cond.range("tenure", 1, 120, "VALUE"),
+            Cond.code("platformAchievement", "ach-b"), Cond.code("hereAnswered", hereQuizzes.get(0)),
+            Cond.code("herePassed", hereQuizzes.get(1)), Cond.range("hereAnswers", 1, 1000, "VALUE"),
+            Cond.code("hereTier", hereTree.basics()), Cond.code("hereAchievement", "ach-s"),
+            Cond.params("topicLevel", "{\"topic\":\"none\",\"days\":90,\"passed\":1,\"average\":0}"));
+        assertThat(set).extracting(Cond::key).containsAll(com.jabiz.quizbuks.audience.AudiencePlugins.ALL.stream()
+            .filter(plugin -> plugin.criterion().filter(c -> c.source()
+                == com.jabiz.quizbuks.audience.AudienceCriterion.Source.COMPUTED).isPresent())
+            .map(com.jabiz.quizbuks.audience.AudiencePlugins.Plugin::key).toList());
+        String order = set.stream().map(Cond::key).collect(Collectors.joining(","));
         conditions(set);
-        long newSmall = buffers(renderedNew, null, order);
-        long oldSmall = buffers(renderedOld, null, order);
-        seedTo(4 * small);
-        long newLarge = buffers(renderedNew, null, order);
-        long reachedLarge = Long.parseLong(direct(renderedNew, null, order).get("reached"));
-        System.out.printf("AudienceCountScaleIT: takers %d -> %d; buffers before P31 %d at %d, after %d -> %d (x%.1f), "
-            + "%.1f per taker reached%n", small, seeded, oldSmall, small, newSmall, newLarge,
-            (double) newLarge / newSmall, (double) newLarge / reachedLarge);
+        long small = buffers(renderedNew, null, order);
+        seedTo(4 * SMALL);
+        long large = buffers(renderedNew, null, order);
+        Map<String, String> row = direct(renderedNew, null, order);
+        System.out.printf("AudienceCountScaleIT: takers %d -> %d; buffers %d -> %d (x%.1f); %s%n", SMALL, seeded, small,
+            large, (double) large / small, row);
+        assertThat(Long.parseLong(row.get("reached"))).isGreaterThan(10);
         // Linear work is about x4 here (less, with what does not depend on the takers); the square's x16.
-        assertThat(newLarge).as("buffers %d -> %d", newSmall, newLarge).isLessThan(8 * newSmall);
+        assertThat(large).as("buffers %d -> %d", small, large).isLessThan(8 * small);
     }
 }

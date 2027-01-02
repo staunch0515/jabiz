@@ -8,7 +8,7 @@ import { SectionOutline, type EditorSection, type SectionMark } from '../../edit
 import { SPONSOR } from '../../messages'
 import { useMySponsor } from '../../profile/api'
 import type { ContentLanguage } from '../../qb/api'
-import type { Condition } from '../../qb/audience'
+import { isComplete, type Condition } from '../../qb/audience'
 import { noticeConsentProblem } from '../../qb/ConsentGate'
 import { fieldProblem, problemText, violationText } from '../../qb/problems'
 import { navigate } from '../../qb/router'
@@ -20,6 +20,7 @@ import {
 } from '../api'
 import { AudienceConditions, AudienceCountLine, conditionOrder, PillRadios, ruleKeyOf, useConditionLine,
 } from '../AudienceConditions'
+import { useCatalog } from '../conditionValues'
 import { useAudienceLanguages } from '../draftSummaries'
 import { publicationPath, publicationQuery, PUBLICATIONS_QUERY } from '../paths'
 import { PlacementCountLine, PlacementField } from '../PlacementField'
@@ -119,6 +120,7 @@ export function VideoPublicationEditor({ detail, stale, onStale, header, onOther
   const [editedConditions, setEditedConditions] = useState<Condition[] | null>(null)
   const conditions = editedConditions ?? savedConditions.data ?? []
   const customItems = useCustomItems()
+  const catalog = useCatalog()
   const sponsor = useMySponsor()
   const conditionLine = useConditionLine(customItems.data)
   const audienceLanguages = useAudienceLanguages()
@@ -166,8 +168,7 @@ export function VideoPublicationEditor({ detail, stale, onStale, header, onOther
   /** Saves the whole draft when what is typed can be sent; marks what cannot (and says false). */
   const run = (): boolean => {
     const input = videoInputOf(form, publicationId, revision)
-    const incomplete = form.audience === 'PUBLIC' && editedConditions?.some((condition) => (condition.options
-      ? condition.options.length === 0 : condition.min == null || condition.max == null))
+    const incomplete = form.audience === 'PUBLIC' && editedConditions?.some((condition) => !isComplete(condition))
     if (!input || badEnd || incomplete) {
       setBlocked(true)
       return false
@@ -197,9 +198,9 @@ export function VideoPublicationEditor({ detail, stale, onStale, header, onOther
 
   const counted = useQuery({
     queryKey: ['qb', 'audience-count', publicationId, revision],
-    queryFn: () => countAudience(publicationId!, conditionOrder(feeQuote.data?.rules, customItems.data, conditions)),
+    queryFn: () => countAudience(publicationId!, conditionOrder(catalog.data, customItems.data, conditions)),
     enabled: publicationId !== null && form.audience === 'PUBLIC' && form.placement === 'FEED'
-      && !savedConditions.isPending && !feeQuote.isPending && customItems.data !== undefined,
+      && !savedConditions.isPending && !feeQuote.isPending && customItems.data !== undefined && catalog.data !== undefined,
   })
   const count: AudienceCount | null = counted.data ?? null
   const invited = useQuery({ queryKey: invitationSummaryQuery(publicationId ?? ''),

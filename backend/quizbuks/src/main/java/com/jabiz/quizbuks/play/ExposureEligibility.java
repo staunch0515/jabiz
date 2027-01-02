@@ -48,7 +48,6 @@ public final class ExposureEligibility {
     static final String PARAMS = "eligibilityParams";
     static final String CARD = "card";
     static final String CONDITIONS = "conditions";
-    static final String ATTRIBUTES = "attributes";
     static final String ATTEMPT = "attempt";
 
     private ExposureEligibility() {}
@@ -68,18 +67,17 @@ public final class ExposureEligibility {
                 .outputMapper(ctx -> ctx.get(OUTPUT, Eligibility.class))
                 .step("Load the report's interval", LoadParams.<ProcessContext>optional(ProcessContext::opTime,
                     PARAMS, QbParams.EXPOSURE_REPORT_INTERVAL))
-                .step("Load the card, the conditions, the caller's profile and their attempt",
+                .step("Load the card, the conditions and the caller's attempt",
                     QueryEntities.<ProcessContext>all(
                         PlaySteps.card(ctx -> input(ctx).publicationId(), CARD),
                         AudienceRows.conditions(ctx -> input(ctx).publicationId(), CONDITIONS),
-                        AudienceRows.callers(ATTRIBUTES),
                         BlockStart.any(),
                         // The taker's own attempts only (the view), one a publication (qb_attempt_once).
                         QueryEntities.query(QbPlay.TAKER_ATTEMPTS, ctx -> EntityQuery.builder()
                             .where(new QueryPredicate.Eq("publicationId", input(ctx).publicationId().toString()))
                             .limit(1).build(), ATTEMPT)))
-                // What the derived criteria read, only when the conditions name one (no statement otherwise).
-                .steps(b -> AudienceRows.loadDerived(b, CONDITIONS))
+                // Only when the publication has conditions (no statement otherwise).
+                .steps(b -> AudienceRows.match(b, ctx -> input(ctx).publicationId(), CONDITIONS))
                 .steps(b -> PlaySteps.loadRegions(b, ctx -> ctx.request().actorId()))
                 .steps(b -> Invitations.loadForTaker(b,
                     ctx -> listed(ctx) && PlaySteps.invited(PlaySteps.first(ctx, CARD))
@@ -88,8 +86,7 @@ public final class ExposureEligibility {
                 .steps(b -> RegionStart.load(b, ctx -> PlaySteps.first(ctx, CARD), ExposureEligibility::listed))
                 .compute("Decide", (metadata, ctx) -> ctx.put(OUTPUT, new Eligibility(
                     input(ctx).publicationId().toString(), listed(ctx)
-                        && VideoViews.visible(ctx, PlaySteps.first(ctx, CARD), CONDITIONS, ATTRIBUTES,
-                            input(ctx).publicationId())
+                        && VideoViews.visible(ctx, PlaySteps.first(ctx, CARD), CONDITIONS, input(ctx).publicationId())
                         && !answered(PlaySteps.first(ctx, ATTEMPT), ctx.opTime(), interval(ctx))))));
     }
 

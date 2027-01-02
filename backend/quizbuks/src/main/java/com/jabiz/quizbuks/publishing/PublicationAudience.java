@@ -6,10 +6,12 @@ import com.jabiz.process.ProcessDefinition;
 import com.jabiz.query.EntityQuery;
 import com.jabiz.query.QueryPredicate;
 import com.jabiz.quizbuks.QbPermissions;
+import com.jabiz.quizbuks.audience.AudienceCatalog;
 import com.jabiz.quizbuks.audience.AudienceCodes;
 import com.jabiz.quizbuks.audience.AudienceCount;
 import com.jabiz.quizbuks.audience.AudienceCriteria;
 import com.jabiz.quizbuks.audience.AudienceCriterion;
+import com.jabiz.quizbuks.audience.AudiencePlugins;
 import com.jabiz.quizbuks.audience.QbAudience;
 import com.jabiz.quizbuks.criterion.CriterionCodes;
 import com.jabiz.quizbuks.criterion.CriterionProcesses;
@@ -23,6 +25,7 @@ import com.jabiz.runtime.process.steps.RunTemplate;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -30,8 +33,10 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
 import static com.jabiz.quizbuks.publishing.PublicationEditing.INPUT;
 import static com.jabiz.quizbuks.publishing.PublicationEditing.OUTPUT;
@@ -51,18 +56,15 @@ public final class PublicationAudience {
     /** The exact count, run by {@link #COUNT} only (its permission is no role's, D-Q47-5). */
     public static final String COUNT_TEMPLATE = "qb.system.audience-count";
 
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
     static final String CRITERIA = "criteria";
     static final String COUNTED = "counted";
     static final String RULES = "audienceRules";
     /** Q119d: the publisher's custom items, which their conditions may name by key. */
     static final String ITEMS = "audienceItems";
-    /** Q119r: the achievements the conditions name, and the official Sponsor's parameter. */
-    static final String ACHIEVEMENTS = "audienceAchievements";
-    static final String OFFICIAL = "audienceOfficialOwner";
-    /** P30: what the publisher's 「在我这里」 conditions may name ({@link #HERE_VALUES_TEMPLATE}), read only when used. */
-    static final String HERE_VALUES = "audienceHereValues";
-    /** P30: the publisher's quizzes, tier levels and achievements a condition may name; the editors read it too. */
-    public static final String HERE_VALUES_TEMPLATE = "qb.sponsor.audience-here-values";
+    /** What a list a condition chooses from holds, by its template, read only when a condition needs it. */
+    private static final String LISTED = "audienceListed.";
 
     /**
      * @param criteria     the whole of the draft's conditions: those not given are removed, none means everybody
@@ -91,24 +93,15 @@ public final class PublicationAudience {
                 // Q47c: the rules headquarters closed cannot be chosen. Q119d: nor custom items but the publisher's
                 // own, active ones.
                 pb.step("Load the rules", QueryEntities.<ProcessContext>all(
-                        com.jabiz.quizbuks.audience.AudiencePricingProcesses.loadRules(RULES),
+                        AudienceCatalog.load(RULES),
                         QueryEntities.query(QbSponsorCriteria.ITEM_DATASET, ctx -> EntityQuery.builder()
                             .where(new QueryPredicate.In("ownerId", publisherOf(ctx))).limit(Integer.MAX_VALUE)
-                            .build(), ITEMS),
-                        // Q119r: the platform's achievements the conditions name, and who the official Sponsor is.
-                        QueryEntities.query(com.jabiz.quizbuks.achievement.QbAchievements.DEFAULT_DATASET,
-                            ctx -> EntityQuery.builder().where(new QueryPredicate.In("achievementId",
-                                achievementIds(ctx))).limit(AudienceCriteria.MAX_CONDITIONS).build(), ACHIEVEMENTS),
-                        QueryEntities.query(com.jabiz.quizbuks.wallet.QbWallets.PARAMS_NOW, ctx -> EntityQuery.builder()
-                            .where(new QueryPredicate.In("paramKey", achievementIds(ctx).isEmpty() ? List.of()
-                                : List.of(com.jabiz.quizbuks.setup.QbParams.ACHIEVEMENT_OFFICIAL_OWNER)))
-                            .limit(1).build(), OFFICIAL)))
-                    // P30: the publisher's own quizzes, tier levels and achievements (the caller's, through the
-                    // sponsor: views), only when a 「在我这里」 condition names one.
-                    .step("Load what the conditions here may name", RunTemplate.<ProcessContext>when(
-                        ctx -> ctx.get(INPUT, AudienceInput.class).criteria().stream().anyMatch(c -> c != null
-                            && AudienceCriteria.HERE_KEYS.contains(c.key()) && c.options() != null),
-                        HERE_VALUES_TEMPLATE, ctx -> new HashMap<>(), HERE_VALUES))
+                            .build(), ITEMS)))
+                    // The lists the conditions chosen name values of (the publisher's quizzes, the platform's topics),
+                    // through what the caller, a Sponsor, may read: each only when a condition needs it.
+                    .steps(b -> AudiencePlugins.VALUE_TEMPLATES.forEach(template -> b.step("Load the values of "
+                        + template, RunTemplate.<ProcessContext>when(ctx -> needs(ctx, template), template,
+                            ctx -> new HashMap<>(), LISTED + template))))
                     .compute("Save the conditions", (metadata, ctx) -> save(ctx));
             });
     }
@@ -176,15 +169,16 @@ public final class PublicationAudience {
                     "The item is disabled", Map.of()));
             }
         }
-        Map<String, Set<String>> allowed = new HashMap<>(hereValues(ctx));
-        allowed.put(AudienceCriteria.PLATFORM_ACHIEVEMENT, platformAchievements(ctx));
-        AudienceCriteria.conditionProblems(input.criteria(), custom, allowed).forEach(ctx::reject);
+        AudienceCatalog catalog = AudienceCatalog.of(rows(ctx));
+        Function<String, Optional<AudienceCriterion>> find = key -> catalog.find(key)
+            .or(() -> Optional.ofNullable(custom.get(key)));
+        AudienceCriteria.conditionProblems(input.criteria(), find, listed(ctx)).forEach(ctx::reject);
         if (ctx.hasViolations()) {
             return;
         }
         java.util.Set<String> closed = new java.util.HashSet<>(com.jabiz.quizbuks.audience.AudienceBilling.closed(
             input.criteria().stream().map(c -> c.key()).toList(),
-            com.jabiz.quizbuks.audience.AudiencePricingProcesses.rules(rows(ctx))));
+            catalog.rules()));
         for (int i = 0; i < input.criteria().size(); i++) {
             if (closed.contains(input.criteria().get(i).key())) {
                 ctx.reject(new Violation("criteria[" + i + "].key", AudienceCodes.RULE_CLOSED,
@@ -194,64 +188,31 @@ public final class PublicationAudience {
         if (ctx.hasViolations()) {
             return;
         }
-        replace(ctx, publication, rowsOf(input.criteria(), custom));
+        replace(ctx, publication, rowsOf(input.criteria(), find));
         PublicationEditing.write(ctx, publication, Map.of());
     }
 
-    /** Q119r: the achievement ids the conditions name (those of the form only; the checks report the others). */
-    static List<Object> achievementIds(ProcessContext ctx) {
-        AudienceInput input = ctx.get(INPUT, AudienceInput.class);
-        List<Object> ids = new java.util.ArrayList<>();
-        AudienceCriterion criterion = AudienceCriteria.find(AudienceCriteria.PLATFORM_ACHIEVEMENT).orElseThrow();
-        for (AudienceCriteria.ConditionInput condition : input.criteria()) {
-            if (condition != null && AudienceCriteria.PLATFORM_ACHIEVEMENT.equals(condition.key())
-                && condition.options() != null) {
-                condition.options().stream().filter(criterion::allows).distinct()
-                    .forEach(ids::add);
-            }
-        }
-        return ids;
+    /** Whether a condition chosen takes values of a list this template reads. */
+    private static boolean needs(ProcessContext ctx, String template) {
+        AudienceCatalog catalog = AudienceCatalog.of(rows(ctx));
+        return ctx.get(INPUT, AudienceInput.class).criteria().stream().anyMatch(condition -> condition != null
+            && catalog.find(condition.key()).stream().flatMap(criterion -> criterion.lists().stream())
+                .anyMatch(list -> list.template().equals(template)));
     }
 
-    /** Q119r: of those, the official Sponsor's in use: the only ones a condition may name. */
-    static Set<String> platformAchievements(ProcessContext ctx) {
-        String official = null;
-        for (EntityInstance row : PublicationEditing.list(ctx, OFFICIAL)) {
-            Object value = row.get("value");
-            official = com.jabiz.quizbuks.achievement.OfficialSponsor.id(value);
-        }
-        Set<String> found = new HashSet<>();
-        for (EntityInstance row : PublicationEditing.list(ctx, ACHIEVEMENTS)) {
-            if (com.jabiz.quizbuks.achievement.OfficialSponsor.is(official, row.get("ownerId"))
-                && "ACTIVE".equals(row.get("status"))) {
-                found.add(String.valueOf(row.id()));
+    /** The ids each list read holds. */
+    private static Map<AudienceCriterion.Values, Set<String>> listed(ProcessContext ctx) {
+        Map<AudienceCriterion.Values, Set<String>> listed = new HashMap<>();
+        for (String template : AudiencePlugins.VALUE_TEMPLATES) {
+            if (ctx.contains(LISTED + template) && ctx.get(LISTED + template) instanceof List<?> rows) {
+                for (Object row : rows) {
+                    Map<?, ?> value = (Map<?, ?>) row;
+                    listed.computeIfAbsent(new AudienceCriterion.Values(template, String.valueOf(value.get("kind"))),
+                        list -> new HashSet<>()).add(String.valueOf(value.get("valueId")));
+                }
             }
         }
-        return found;
-    }
-
-    /**
-     * P30: the options each 「在我这里」 criterion may name: the publisher's quizzes (both quiz criteria), the levels of
-     * their tier graphs and their achievements in use; none of any when the template did not run.
-     */
-    static Map<String, Set<String>> hereValues(ProcessContext ctx) {
-        Set<String> quizzes = new HashSet<>();
-        Set<String> tiers = new HashSet<>();
-        Set<String> achievements = new HashSet<>();
-        @SuppressWarnings("unchecked")
-        List<Map<String, Object>> rows = ctx.contains(HERE_VALUES) && ctx.get(HERE_VALUES) instanceof List<?> list
-            ? (List<Map<String, Object>>) list : List.of();
-        for (Map<String, Object> row : rows) {
-            String id = String.valueOf(row.get("valueId"));
-            switch (String.valueOf(row.get("kind"))) {
-                case "QUIZ" -> quizzes.add(id);
-                case "TIER" -> tiers.add(id);
-                case "ACHIEVEMENT" -> achievements.add(id);
-                default -> { }
-            }
-        }
-        return Map.of(AudienceCriteria.HERE_ANSWERED, quizzes, AudienceCriteria.HERE_PASSED, quizzes,
-            AudienceCriteria.HERE_TIER, tiers, AudienceCriteria.HERE_ACHIEVEMENT, achievements);
+        return listed;
     }
 
     /** The publication's publisher (none before it is read: no item then). */
@@ -270,30 +231,40 @@ public final class PublicationAudience {
         return value == null ? List.of() : (List<EntityInstance>) value;
     }
 
-    /** The rows the conditions make, by the table's key (an option, or the criterion's one range). */
+    /** The rows the conditions make, by the table's key (an option, or the criterion's one range or parameters). */
     static Map<String, Map<String, Object>> rowsOf(List<AudienceCriteria.ConditionInput> criteria,
-        Map<String, AudienceCriterion> custom) {
+        Function<String, Optional<AudienceCriterion>> find) {
         Map<String, Map<String, Object>> rows = new LinkedHashMap<>();
         for (AudienceCriteria.ConditionInput condition : criteria) {
-            AudienceCriterion criterion = AudienceCriteria.find(condition.key())
-                .orElseGet(() -> custom.get(condition.key()));
-            if (criterion.kind() == AudienceCriterion.Kind.SET) {
-                for (String option : new HashSet<>(condition.options())) {
-                    rows.put(condition.key() + "|" + option, row(condition.key(), option, null, null, null));
-                }
-            } else {
-                rows.put(condition.key() + "|" + condition.min() + "-" + condition.max(), row(condition.key(), null,
-                    condition.min(), condition.max(), criterion.measure().name()));
+            AudienceCriterion criterion = find.apply(condition.key()).orElseThrow();
+            switch (criterion.kind()) {
+                case SET -> new HashSet<>(condition.options())
+                    .forEach(option -> put(rows, row(condition.key(), option, null, null, null, null)));
+                case RANGE -> put(rows, row(condition.key(), null, condition.min(), condition.max(),
+                    criterion.measure().name(), null));
+                case PARAMS -> put(rows, row(condition.key(), null, null, null, null, paramsJson(criterion,
+                    condition.params())));
             }
         }
         return rows;
+    }
+
+    private static void put(Map<String, Map<String, Object>> rows, Map<String, Object> row) {
+        rows.put(keyOf(row::get), row);
+    }
+
+    /** The parameters as JSON, always in the definition's order: the same ones are the same text. */
+    private static String paramsJson(AudienceCriterion criterion, Map<String, Object> given) {
+        Map<String, Object> ordered = new LinkedHashMap<>();
+        criterion.params().forEach(param -> ordered.put(param.name(), given.get(param.name())));
+        return JSON.writeValueAsString(ordered);
     }
 
     /** Replaces the publication's condition rows by {@code wanted}, leaving those that stay. */
     static void replace(ProcessContext ctx, EntityInstance publication, Map<String, Map<String, Object>> wanted) {
         Set<String> kept = new HashSet<>();
         for (EntityInstance row : PublicationEditing.list(ctx, CRITERIA)) {
-            String key = keyOf(row);
+            String key = keyOf(row::get);
             if (wanted.containsKey(key)) {
                 kept.add(key);
             } else {
@@ -311,26 +282,30 @@ public final class PublicationAudience {
         });
     }
 
-    private static Map<String, Object> row(String key, String option, Integer min, Integer max, String measure) {
+    private static Map<String, Object> row(String key, String option, Integer min, Integer max, String measure,
+        String params) {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("criterionKey", key);
         values.put("valueCode", option);
         values.put("minValue", min == null ? null : BigDecimal.valueOf(min));
         values.put("maxValue", max == null ? null : BigDecimal.valueOf(max));
         values.put("measure", measure);
+        values.put("params", params);
         return values;
     }
 
-    static String keyOf(EntityInstance row) {
-        Object code = row.get("valueCode");
-        return row.get("criterionKey") + "|" + (code != null ? code
-            : integer(row.get("minValue")) + "-" + integer(row.get("maxValue")));
+    /** What makes two rows of a publication the same condition. */
+    private static String keyOf(Function<String, Object> row) {
+        Object code = row.apply("valueCode");
+        Object params = row.apply("params");
+        return row.apply("criterionKey") + "|" + (code != null ? code : params != null ? params
+            : integer(row.apply("minValue")) + "-" + integer(row.apply("maxValue")));
     }
 
     /** The values of a stored condition row, for a copy of the publication (Q47: conditions travel with it). */
     static Map<String, Object> copyOf(EntityInstance row) {
         return row(row.get("criterionKey"), row.get("valueCode"), integer(row.get("minValue")),
-            integer(row.get("maxValue")), row.get("measure"));
+            integer(row.get("maxValue")), row.get("measure"), row.get("params"));
     }
 
     private static Integer integer(Object value) {

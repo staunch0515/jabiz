@@ -3,15 +3,14 @@ import { Button, Checkbox, cn, Input, Label, Popover, PopoverContent, PopoverTri
 import { Plus, X } from 'lucide-react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { criterionOfItem, CUSTOM_ITEMS_PATH, isCustomKey, itemName, optionName, textIn, type CustomItem } from '../criteria/api'
-import { CRITERIA, defaultRuleOrder, type Condition, type Criterion } from '../qb/audience'
+import { criterionOfItem, CUSTOM_ITEMS_PATH, isCustomKey, type CustomItem } from '../criteria/api'
+import { type Condition, type Criterion, type Param, type Values } from '../qb/audience'
 import { CITIES, cityKey, cityName, cityOfKey } from '../qb/cities'
-import { HERE_KIND, hereName, inHereOrder, useBuiltInValues } from './conditionValues'
+import { useConditionTexts, type ConditionTexts } from './conditionValues'
+import { PostalPicker } from './postal/PostalPicker'
 import { MAP_PATH } from '../shell/paths'
-import { useMySponsor } from '../profile/api'
 // The values' join (rows.publication.itemsJoin).
 import '../rows/messages'
-import { QB } from '../qb/messages'
 import { Link } from '../qb/router'
 import { SPONSOR } from '../messages'
 import { formatKudos } from '../qb/kudos'
@@ -21,32 +20,39 @@ import type { AudienceCount, FeeQuote, RulePrice } from './api'
 export const ruleKeyOf = (key: string) => (isCustomKey(key) ? 'custom' : key)
 
 /**
- * The criteria a builder offers, in the order the page shows them: the built-in ones in headquarters' order, then the
+ * The criteria a builder offers, in the order the page shows them: the catalogue's, in headquarters' order, then the
  * Sponsor's custom items in theirs (Q119d: an active one, or one a condition already uses).
  */
-export function builderCriteria(rules: readonly RulePrice[] | undefined, items: readonly CustomItem[] | undefined,
+export function builderCriteria(catalog: readonly Criterion[] | undefined, items: readonly CustomItem[] | undefined,
   value: readonly Condition[]): Criterion[] {
-  const ruleOf = (key: string) => rules?.find((rule) => rule.ruleKey === key)
-  // P30 (S11-2): headquarters' order once read, else the board's (the server's default for a rule without a record).
-  const order = (key: string) => ruleOf(key)?.sortOrder ?? defaultRuleOrder(key)
-  const builtIn = [...CRITERIA].sort((a, b) => order(a.key) - order(b.key))
+  // Nothing until the catalogue is read: a change saves every row, and those not known yet must not be lost.
+  if (!catalog) return []
   const custom = (items ?? []).filter((item) => item.status === 'ACTIVE'
     || value.some((condition) => condition.key === item.criterionKey)).map(criterionOfItem)
-  return [...builtIn, ...custom]
+  return [...catalog.filter((criterion) => criterion.kind !== 'CUSTOM'), ...custom]
 }
 
 /** The keys of the conditions set, in the order shown: what the count's steps ("N left") follow. */
-export const conditionOrder = (rules: readonly RulePrice[] | undefined, items: readonly CustomItem[] | undefined,
-  value: readonly Condition[]) => builderCriteria(rules, items, value)
+export const conditionOrder = (catalog: readonly Criterion[] | undefined, items: readonly CustomItem[] | undefined,
+  value: readonly Condition[]) => builderCriteria(catalog, items, value)
   .filter((criterion) => value.some((condition) => condition.key === criterion.key)).map((criterion) => criterion.key)
 
 type Comparison = 'atLeast' | 'atMost' | 'between' | 'oneOf' | 'anyOf'
 
-/** How a custom number's condition reads: the open side is the item's own bound. */
+/** How a range's condition reads while nobody chose: a side at the criterion's own bound is open. */
 function comparisonOf(condition: Condition, criterion: Criterion): Comparison {
-  if (condition.max === criterion.max && condition.min !== criterion.min) return 'atLeast'
-  if (condition.min === criterion.min && condition.max !== criterion.max) return 'atMost'
-  return condition.min === criterion.min && condition.max === criterion.max ? 'atLeast' : 'between'
+  if (criterion.atLeast || condition.max === criterion.max) return 'atLeast'
+  return condition.min === criterion.min ? 'atMost' : 'between'
+}
+
+/** A condition just added: no option yet, a range at its bounds (「至少 N」 at 1), a computation's own first values. */
+function startOf(criterion: Criterion): Condition {
+  const { key, min = 0, max = 0 } = criterion
+  if (criterion.kind === 'SET') return { key, options: [] }
+  if (criterion.kind === 'PARAMS') {
+    return { key, params: Object.fromEntries(criterion.params.map((param) => [param.name, param.default ?? null])) }
+  }
+  return { key, min: criterion.atLeast ? Math.max(min, 1) : min, max }
 }
 
 /** Q119p (S11): the publication's regions, stored on it and shown as the first condition 「居住的国家或地区」. */
@@ -90,12 +96,10 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
   countLine?: ReactNode
 }) {
   const { t, i18n } = useTranslation(SPONSOR)
-  const { t: tQb } = useTranslation(QB)
   const id = useId()
   const lang = i18n.language
-  // The items, their options and the tier graphs are the Sponsor's own: else as they wrote them (their language).
-  const author = useMySponsor().data?.language ?? null
-  const all = builderCriteria(rules, items, value)
+  const texts = useConditionTexts(items)
+  const all = builderCriteria(texts.catalog, items, value)
   const itemOf = (key: string) => items?.find((item) => item.criterionKey === key)
   const find = (key: string) => value.find((condition) => condition.key === key)
   // The regions' row is there while it has regions, or once added (removed, the publication is for every region).
@@ -109,31 +113,9 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
     }
     return condition ? [condition] : []
   }))
-  const turnOn = (criterion: Criterion) => put(criterion.key, criterion.kind === 'RANGE'
-    ? (isCustomKey(criterion.key) ? { key: criterion.key, min: criterion.min, max: criterion.max }
-      // Q119r: 「至少 N」 (成为学者多久, 一共合格几次): the least, up to the criterion's bound.
-      : criterion.atLeast ? { key: criterion.key, min: 1, max: criterion.max }
-        : { key: criterion.key, min: 20, max: 39 })
-    : { key: criterion.key, options: [] })
-  // Q119r: the platform's achievements, read once a condition names them (their names, and the editor's list).
-  // P30: the Sponsor's own values are read with the builder: 「是我的哪一层」 is named with their tier graphs.
-  const builtIn = useBuiltInValues(value.some((condition) => condition.key === 'platformAchievement'), true)
-  const achievements = builtIn.achievements
-  const hereValues = builtIn.here
-  const tierTrees = [...new Map((hereValues.data ?? []).filter((v) => v.kind === 'TIER' && v.treeName)
-    .map((v) => [v.treeId, textIn(v.treeName!, lang, author)])).values()].filter(Boolean)
-  const labelOf = (key: string) => {
-    const item = itemOf(key)
-    if (item) return itemName(item, lang, author)
-    // Board S11: 「是我的哪一层（茶客层级）」, the Sponsor's tier graphs named.
-    return key === 'hereTier' && tierTrees.length > 0
-      ? t('publishing.audience.hereTierOf', { item: tQb('audience.hereTier'), trees: tierTrees.join(t('rows.publication.itemsJoin')) })
-      : tQb(`audience.${key}`)
-  }
-  const optionLabel = (key: string, option: string) => {
-    const item = itemOf(key)
-    return item ? optionName(item, option, lang, author) : builtIn.option(key, option)
-  }
+  const turnOn = (criterion: Criterion) => put(criterion.key, startOf(criterion))
+  // How a range is compared, as chosen here: its bounds alone do not say it (「介于」 up to the criterion's bound).
+  const [chosen, setChosen] = useState<Record<string, Comparison>>({})
   const ruleOf = (key: string) => rules?.find((rule) => rule.ruleKey === ruleKeyOf(key))
   const priceOf = (criterion: Criterion) => {
     const rule = ruleOf(criterion.key)
@@ -148,7 +130,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
     ) : null
   }
   const addable = (criterion: Criterion): Addable => ({
-    key: criterion.key, label: labelOf(criterion.key), price: priceOf(criterion),
+    key: criterion.key, label: texts.fullLabel(criterion), price: priceOf(criterion),
     closed: ruleOf(criterion.key)?.enabled === false, added: !!find(criterion.key), onAdd: () => turnOn(criterion) })
   const active = all.filter((criterion) => find(criterion.key))
   // The last row leaves what the count says, 「约 640 人」: 「剩 约 640」 (board S11).
@@ -159,21 +141,16 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
   const used = active.filter((criterion) => isCustomKey(criterion.key))
 
   const valuesOf = (criterion: Criterion, condition: Condition, comparison: Comparison): string[] => {
-    if (criterion.kind === 'SET') {
-      return inHereOrder(criterion.key, condition.options ?? [], hereValues.data).map((option) => optionLabel(criterion.key, option))
-    }
-    const item = itemOf(criterion.key)
-    const unit = item ? textIn(item.unit, lang, author)
-      : criterion.atLeast ? t(`publishing.audience.${criterion.atLeast}`) : t('publishing.audience.years')
-    if (comparison === 'atLeast') return condition.min == null ? [] : [t('publishing.audience.oneValue', { n: condition.min, unit })]
-    if (comparison === 'atMost') return condition.max == null ? [] : [t('publishing.audience.oneValue', { n: condition.max, unit })]
-    return condition.min == null || condition.max == null ? []
-      : [t('publishing.audience.rangeValue', { min: condition.min, max: condition.max, unit })]
+    const bound = comparison === 'atLeast' ? condition.min : condition.max
+    if (criterion.kind !== 'RANGE' || comparison === 'between') return texts.values(condition)
+    return bound == null ? [] : [t('publishing.audience.oneValue', { n: bound, unit: texts.text(criterion.unit) })]
   }
 
-  const row = ({ key, label, source, comparison, comparisons, onComparison, values, editor, left, onRemove, notes }: {
+  const row = ({ key, label, source, comparison, comparisons, onComparison, values, editor, inline, left, onRemove, notes }: {
     key: string; label: string; source: string; comparison: Comparison; comparisons: readonly Comparison[]
-    onComparison?: (next: Comparison) => void; values: string[]; editor: ReactNode; left: string | null
+    onComparison?: (next: Comparison) => void; values: string[]; editor: ReactNode
+    /** The editor stands open under the row's line (a computation's boxes) instead of behind its values. */
+    inline?: boolean; left: string | null
     onRemove: () => void; notes?: ReactNode }) => (
     <li key={key} className="bg-background flex flex-col gap-2 rounded-xl border px-3 py-2.5" data-testid={`audience-${key}`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -181,7 +158,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
           <span className="font-bold">{label}</span>
           <span className="text-muted-foreground text-xs">{source}</span>
         </span>
-        <Select value={comparison} disabled={disabled}
+        {!inline && <><Select value={comparison} disabled={disabled}
           onValueChange={(next) => onComparison?.(next as Comparison)}>
           <SelectTrigger aria-label={t('publishing.audience.opLabel', { item: label })} className="h-8 w-auto min-w-24"
             data-testid={`audience-${key}-cmp`}><SelectValue /></SelectTrigger>
@@ -202,11 +179,11 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
                   {t('publishing.audience.pick')}</span>}
             </button>
           </PopoverTrigger>
-          <PopoverContent align="start" className="flex w-auto max-w-[calc(100vw-2rem)] flex-col gap-3 p-3"
+          <PopoverContent align="start" collisionPadding={16} className="flex max-h-(--radix-popover-content-available-height) w-auto max-w-[calc(100vw-2rem)] flex-col gap-3 overflow-y-auto p-3"
             data-testid={key === 'regions' ? 'publication-regions' : `audience-${key}-editor`}>
             {editor}
           </PopoverContent>
-        </Popover>
+        </Popover></>}
         <span className="ms-auto flex items-center gap-2">
           {left && <span className="text-muted-foreground text-sm tabular-nums" data-testid={`audience-${key}-left`}>{left}</span>}
           <Button type="button" variant="ghost" size="icon" className="size-8" disabled={disabled}
@@ -216,6 +193,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
           </Button>
         </span>
       </div>
+      {inline && editor}
       {notes}
     </li>
   )
@@ -256,96 +234,30 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
   }
   for (const criterion of active) {
     const condition = find(criterion.key)!
-    const label = labelOf(criterion.key)
-    const custom = isCustomKey(criterion.key)
+    const label = texts.fullLabel(criterion)
     const item = itemOf(criterion.key)
     const closed = ruleOf(criterion.key)?.enabled === false
-    const comparison: Comparison = criterion.kind === 'SET' ? (criterion.multiple ? 'anyOf' : 'oneOf')
-      : custom ? comparisonOf(condition, criterion) : criterion.atLeast ? 'atLeast' : 'between'
-    const comparisons: Comparison[] = criterion.kind === 'SET' || (!custom && criterion.atLeast) ? [comparison]
-      : custom ? ['atLeast', 'atMost', 'between'] : ['between']
-    const unit = item ? textIn(item.unit, lang, author) : criterion.atLeast ? t(`publishing.audience.${criterion.atLeast}`) : ''
-    const pickOptions = (options: string[]) => put(criterion.key, { key: criterion.key, options })
-    // Q119r: the values of the new items are not drawn (S11 draws the chips only): built like the others' popovers.
-    const editor = criterion.key === 'city'
-      ? <CityPicker label={label} chosen={condition.options ?? []} disabled={disabled} onPick={pickOptions} />
-      : criterion.key === 'platformAchievement'
-        ? (achievements.data === undefined
-          ? <p className="text-muted-foreground text-sm">{t('publishing.audience.loadingAchievements')}</p>
-          : achievements.data.length === 0 && (condition.options ?? []).length === 0
-            ? <p className="text-muted-foreground text-sm" data-testid="audience-platformAchievement-none">
-              {t('publishing.audience.noAchievements')}</p>
-            : checkboxes(criterion.key, label, [...new Set([...achievements.data.map((a) => a.achievementId),
-              ...(condition.options ?? [])])], condition.options ?? [], (option) => optionLabel(criterion.key, option),
-            pickOptions))
-      : HERE_KIND[criterion.key]
-        ? (hereValues.isError
-          ? <p className="text-destructive text-sm" role="alert">{t('publishing.audience.valuesFailed')}</p>
-          : hereValues.data === undefined
-          ? <p className="text-muted-foreground text-sm">{t('publishing.audience.loadingValues')}</p>
-          : (() => {
-            const own = hereValues.data.filter((v) => v.kind === HERE_KIND[criterion.key])
-            const chosen = condition.options ?? []
-            if (own.length === 0 && chosen.length === 0) {
-              return HERE_KIND[criterion.key] === 'TIER'
-                ? <p className="text-muted-foreground flex flex-wrap gap-x-2 text-sm" data-testid={`audience-${criterion.key}-none`}>
-                  {t('publishing.audience.noTiers')}
-                  <Link to={MAP_PATH} className="text-primary font-medium">{t('publishing.audience.makeTiers')}</Link></p>
-                : <p className="text-muted-foreground text-sm" data-testid={`audience-${criterion.key}-none`}>
-                  {t(HERE_KIND[criterion.key] === 'QUIZ' ? 'publishing.audience.noQuizzes'
-                    : 'publishing.audience.noOwnAchievements')}</p>
-            }
-            const nameOf = (id: string) => {
-              const found = own.find((v) => v.id === id)
-              return found ? hereName(found, lang, author) : '…'
-            }
-            return checkboxes(criterion.key, label, [...new Set([...own.map((v) => v.id), ...chosen])], chosen,
-              nameOf, pickOptions)
-          })())
-      : criterion.kind === 'SET'
-      ? checkboxes(criterion.key, label, criterion.options, condition.options ?? [],
-        (option) => optionLabel(criterion.key, option), pickOptions)
-      : (
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-end gap-3">
-            {(['min', 'max'] as const).filter((bound) => comparison !== (bound === 'min' ? 'atMost' : 'atLeast'))
-              .map((bound) => (
-                <div key={bound} className="flex flex-col gap-1">
-                  <Label htmlFor={`${id}-${criterion.key}-${bound}`} className="font-normal">
-                    {comparison === 'between' ? t(`publishing.audience.${bound}`) : label}
-                  </Label>
-                  <Input id={`${id}-${criterion.key}-${bound}`} inputMode="numeric"
-                    maxLength={custom ? 6 : String(criterion.max ?? 999).length}
-                    className="w-24" disabled={disabled} data-testid={`audience-${criterion.key}-${bound}`}
-                    value={condition[bound] == null ? '' : String(condition[bound])}
-                    onChange={(event) => {
-                      const digits = event.target.value.replace(/\D/g, '')
-                      put(criterion.key, { ...condition, [bound]: digits === '' ? null : Number(digits) })
-                    }} />
-                </div>
-              ))}
-          </div>
-          <p className="text-muted-foreground text-xs">
-            {custom ? t('publishing.audience.numberHint', { min: criterion.min, max: criterion.max, unit })
-              : criterion.atLeast ? t('publishing.audience.atLeastHint', { min: criterion.min, max: criterion.max, unit })
-                : t('publishing.audience.rangeHint', { min: criterion.min, max: criterion.max })}
-          </p>
-        </div>
-      )
-    rows.push(row({ key: criterion.key, label,
-      source: custom ? t('publishing.audience.fromCustom')
-        : criterion.group === 'platform' ? t('publishing.audience.fromPlatform')
-          : criterion.group === 'here' ? t('publishing.audience.fromHere') : t('publishing.audience.fromProfile'),
-      comparison, comparisons, values: valuesOf(criterion, condition, comparison), editor,
+    const range = criterion.kind === 'RANGE'
+    const comparison: Comparison = range ? chosen[criterion.key] ?? comparisonOf(condition, criterion)
+      : criterion.multiple ? 'anyOf' : 'oneOf'
+    const comparisons: Comparison[] = range && !criterion.atLeast ? ['atLeast', 'atMost', 'between'] : [comparison]
+    rows.push(row({ key: criterion.key, label, source: t(`publishing.audience.${SOURCE[criterion.group]}`),
+      comparison, comparisons, values: valuesOf(criterion, condition, comparison), inline: criterion.kind === 'PARAMS',
+      editor: <ConditionEditor criterion={criterion} condition={condition} label={label} comparison={comparison}
+        texts={texts} regions={regions?.value ?? []} disabled={disabled} checkboxes={checkboxes}
+        onChange={(next) => put(criterion.key, next)} />,
       onComparison: (next) => {
-        const lo = criterion.min ?? 0
-        const hi = criterion.max ?? 0
+        const { min: lo = 0, max: hi = 0 } = criterion
+        setChosen((current) => ({ ...current, [criterion.key]: next }))
         put(criterion.key, { key: criterion.key,
           min: next === 'atMost' ? lo : condition.min ?? lo,
           max: next === 'atLeast' ? hi : condition.max ?? hi })
       },
       left: leftText(criterion.key, steps?.find((s) => s.key === criterion.key)),
-      onRemove: () => put(criterion.key, null),
+      onRemove: () => {
+        setChosen((current) => Object.fromEntries(Object.entries(current).filter(([key]) => key !== criterion.key)))
+        put(criterion.key, null)
+      },
       notes: <>
         {closed && <p className="text-destructive text-sm" role="alert">{t('publishing.audience.closedOn')}</p>}
         {item?.status === 'DISABLED' && (
@@ -356,7 +268,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
 
   return (
     <div className="flex flex-col gap-3" data-testid="audience-conditions">
-      {rows.length === 0
+      {rows.length === 0 && (texts.catalog || value.length === 0)
         ? <p className="text-muted-foreground text-sm" data-testid="audience-none">{t('publishing.audience.everybody')}</p>
         : (
           <div className="flex flex-col gap-2">
@@ -367,15 +279,21 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
             </ul>
           </div>
         )}
-      <AddCondition disabled={disabled} items={items}
+      {/* Until the conditions there are have been read, only the regions can be set. */}
+      {!texts.catalog && (
+        <p className={cn('text-sm', texts.catalogFailed ? 'text-destructive' : 'text-muted-foreground')}
+          role={texts.catalogFailed ? 'alert' : undefined} data-testid="audience-loading">
+          {t(`publishing.audience.${texts.catalogFailed ? 'valuesFailed' : 'loadingValues'}`)}</p>
+      )}
+      <AddCondition disabled={disabled} items={texts.catalog && items}
         profile={[
           ...(regions ? [{ key: 'regions', label: t('publishing.audience.regionsItem'), price: null, closed: false,
             added: showRegions, onAdd: () => setRegionsOn(true) }] : []),
-          ...all.filter((criterion) => !isCustomKey(criterion.key) && (criterion.group ?? 'profile') === 'profile')
+          ...all.filter((criterion) => criterion.group === 'profile')
             .map(addable),
         ]}
-        here={all.filter((criterion) => !isCustomKey(criterion.key) && criterion.group === 'here').map(addable)}
-        platform={all.filter((criterion) => !isCustomKey(criterion.key) && criterion.group === 'platform').map(addable)}
+        here={all.filter((criterion) => criterion.group === 'here').map(addable)}
+        platform={all.filter((criterion) => criterion.group === 'platform').map(addable)}
         custom={all.filter((criterion) => isCustomKey(criterion.key)
           && (itemOf(criterion.key)?.status === 'ACTIVE' || !!find(criterion.key))).map(addable)} />
       {(countLine || used.length > 0) && (
@@ -385,7 +303,7 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
           {used.length > 0 && (
             <p className="min-w-0 flex-[1_1_16rem] text-sm leading-relaxed" data-testid="audience-prompt-note">
               {t('publishing.audience.promptNamed', {
-                items: used.map((criterion) => t('publishing.audience.quoted', { text: labelOf(criterion.key) }))
+                items: used.map((criterion) => t('publishing.audience.quoted', { text: texts.label(criterion.key) }))
                   .join(t('rows.publication.itemsJoin')),
                 sponsor: sponsorName?.trim() || t('publishing.audience.theSponsor'),
                 count: used.length,
@@ -393,6 +311,245 @@ export function AudienceConditions({ value, onChange, disabled, rules, charged, 
             </p>
           )}
         </div>
+      )}
+    </div>
+  )
+}
+
+/** Where a condition comes from, by its group. */
+const SOURCE: Record<Criterion['group'], string> = { profile: 'fromProfile', here: 'fromHere', platform: 'fromPlatform',
+  custom: 'fromCustom' }
+
+type Checkboxes = (key: string, label: string, options: readonly string[], chosen: readonly string[],
+  name: (option: string) => string, onPick: (next: string[]) => void) => ReactNode
+
+interface PickerProps {
+  label: string
+  chosen: readonly string[]
+  /** The publication's regions. */
+  regions: readonly string[]
+  disabled: boolean
+  onPick: (options: string[]) => void
+}
+
+/** The special editors a condition's `display` names; every other condition's editor follows from its kind. */
+const DISPLAYS: Record<string, (props: PickerProps) => ReactNode> = {
+  city: CityPicker,
+  postal: PostalPicker,
+}
+
+/** What is said of an empty list of values, by its kind. */
+const NONE: Record<string, string> = { QUIZ: 'noQuizzes', TIER: 'noTiers', ACHIEVEMENT: 'noOwnAchievements',
+  PLATFORM_ACHIEVEMENT: 'noAchievements' }
+
+/** What sets a condition's values: its `display`'s own editor, else one by what it is. */
+function ConditionEditor({ criterion, condition, label, comparison, texts, regions, disabled, checkboxes, onChange }: {
+  criterion: Criterion
+  condition: Condition
+  label: string
+  comparison: Comparison
+  texts: ConditionTexts
+  regions: readonly string[]
+  disabled: boolean
+  checkboxes: Checkboxes
+  onChange: (next: Condition) => void
+}) {
+  const { t } = useTranslation(SPONSOR)
+  const id = useId()
+  const { key } = criterion
+  if (criterion.kind === 'PARAMS') {
+    return <ParamsEditor criterion={criterion} condition={condition} label={label} texts={texts} disabled={disabled}
+      onChange={onChange} />
+  }
+  if (criterion.kind === 'SET') {
+    const picked = condition.options ?? []
+    const onPick = (options: string[]) => onChange({ key, options })
+    const Special = criterion.display ? DISPLAYS[criterion.display] : undefined
+    if (Special) return <Special label={label} chosen={picked} regions={regions} disabled={disabled} onPick={onPick} />
+    if (criterion.values) {
+      const { failed, values } = texts.list(criterion.values)
+      if (failed) return <p className="text-destructive text-sm" role="alert">{t('publishing.audience.valuesFailed')}</p>
+      if (!values) return <p className="text-muted-foreground text-sm">{t('publishing.audience.loadingValues')}</p>
+      if (values.length === 0 && picked.length === 0) {
+        return (
+          <p className="text-muted-foreground flex flex-wrap gap-x-2 text-sm" data-testid={`audience-${key}-none`}>
+            {t(`publishing.audience.${NONE[criterion.values.kind] ?? 'noValues'}`)}
+            {criterion.values.kind === 'TIER' && (
+              <Link to={MAP_PATH} className="text-primary font-medium">{t('publishing.audience.makeTiers')}</Link>
+            )}
+          </p>
+        )
+      }
+      return checkboxes(key, label, [...new Set([...values.map((value) => value.id), ...picked])], picked,
+        (option) => texts.option(criterion, option), onPick)
+    }
+    if (criterion.pattern) {
+      return <CodePicker criterion={criterion} label={label} chosen={picked} disabled={disabled} onPick={onPick} />
+    }
+    return checkboxes(key, label, criterion.options.map((option) => option.code), picked,
+      (option) => texts.option(criterion, option), onPick)
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-end gap-3">
+        {(['min', 'max'] as const).filter((bound) => comparison !== (bound === 'min' ? 'atMost' : 'atLeast'))
+          .map((bound) => (
+            <div key={bound} className="flex flex-col gap-1">
+              <Label htmlFor={`${id}-${bound}`} className="font-normal">
+                {comparison === 'between' ? t(`publishing.audience.${bound}`) : label}
+              </Label>
+              <Input id={`${id}-${bound}`} inputMode="numeric" maxLength={String(criterion.max ?? 999_999).length}
+                className="w-24" disabled={disabled} data-testid={`audience-${key}-${bound}`}
+                value={condition[bound] == null ? '' : String(condition[bound])}
+                onChange={(event) => onChange({ ...condition, [bound]: numberOf(event.target.value) })} />
+            </div>
+          ))}
+      </div>
+      <p className="text-muted-foreground text-xs">
+        {t('publishing.audience.boundsHint', { min: criterion.min, max: criterion.max, unit: texts.text(criterion.unit) })}
+      </p>
+    </div>
+  )
+}
+
+/** The digits typed as a number; none: not set. */
+function numberOf(text: string): number | null {
+  const digits = text.replace(/\D/g, '')
+  return digits === '' ? null : Number(digits)
+}
+
+/** The boxes of a computed condition (「主题 · 看最近多少天 · 至少合格 · 平均得分至少」), drawn from its description. */
+function ParamsEditor({ criterion, condition, label, texts, disabled, onChange }: {
+  criterion: Criterion
+  condition: Condition
+  label: string
+  texts: ConditionTexts
+  disabled: boolean
+  onChange: (next: Condition) => void
+}) {
+  const id = useId()
+  const given = condition.params ?? {}
+  const set = (param: Param, value: string | number | null) =>
+    onChange({ key: criterion.key, params: { ...given, [param.name]: value } })
+  return (
+    <div role="group" aria-label={label} tabIndex={-1} data-testid={`audience-${criterion.key}-values`}
+      className="bg-muted/60 grid grid-cols-1 items-start gap-4 rounded-lg p-4 outline-none sm:grid-cols-2 lg:grid-cols-4">
+      {criterion.params.map((param) => {
+        const value = given[param.name]
+        const number = typeof value === 'number' ? value : null
+        const hint = `${param.min}–${param.max}`
+        return (
+          <div key={param.name} className="flex flex-col gap-1.5">
+            <Label htmlFor={`${id}-${param.name}`}>{texts.text(param.label)}</Label>
+            {param.values
+              ? <ValuePicker id={`${id}-${param.name}`} testId={`audience-${criterion.key}-${param.name}`} texts={texts}
+                  values={param.values} chosen={value == null ? null : String(value)} disabled={disabled}
+                  onPick={(next) => set(param, next)} />
+              : (
+                <>
+                  <span className="flex items-center gap-2 text-sm">
+                    <Input id={`${id}-${param.name}`} inputMode="numeric" maxLength={String(param.max).length} className="w-20"
+                      disabled={disabled} value={number == null ? '' : String(number)}
+                      aria-describedby={`${id}-${param.name}-hint`}
+                      aria-invalid={number == null || number < (param.min ?? 0) || number > (param.max ?? number) || undefined}
+                      data-testid={`audience-${criterion.key}-${param.name}`}
+                      onChange={(event) => set(param, numberOf(event.target.value))} />
+                    {texts.text(param.unit)}
+                  </span>
+                  <span id={`${id}-${param.name}-hint`} className="text-muted-foreground text-xs">{hint}</span>
+                </>
+              )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** One value of a list, found by its name (a topic). */
+function ValuePicker({ id, testId, values, chosen, texts, disabled, onPick }: {
+  id: string
+  testId: string
+  values: Values
+  chosen: string | null
+  texts: ConditionTexts
+  disabled: boolean
+  onPick: (value: string) => void
+}) {
+  const { t, i18n } = useTranslation(SPONSOR)
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const { failed, values: all } = texts.list(values)
+  const named = (all ?? []).map((value) => ({ id: value.id, name: texts.nameOf(value) }))
+  const wanted = q.trim().toLocaleLowerCase()
+  const found = named.filter((value) => value.name.toLocaleLowerCase().includes(wanted))
+    .sort((a, b) => a.name.localeCompare(b.name, i18n.language))
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button id={id} type="button" variant="outline" disabled={disabled} className="justify-start font-normal"
+          data-testid={testId}>
+          {chosen === null ? t('publishing.audience.pick') : named.find((value) => value.id === chosen)?.name ?? '…'}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" collisionPadding={16} className="flex w-72 flex-col gap-2 p-3">
+        <Input value={q} onChange={(event) => setQ(event.target.value)} placeholder={t('publishing.audience.search')}
+          aria-label={t('publishing.audience.search')} data-testid={`${testId}-find`} />
+        {failed
+          ? <p className="text-destructive text-sm" role="alert">{t('publishing.audience.valuesFailed')}</p>
+          : !all
+            ? <p className="text-muted-foreground text-sm">{t('publishing.audience.loadingValues')}</p>
+            : found.length === 0
+              ? <p className="text-muted-foreground text-sm">{t('publishing.audience.noValues')}</p>
+              : (
+                <ul className="flex max-h-64 flex-col overflow-y-auto">
+                  {found.map((value) => (
+                    <li key={value.id}>
+                      <Button type="button" variant="ghost" className="w-full justify-start font-normal"
+                        aria-pressed={value.id === chosen} data-testid={`${testId}-option`}
+                        onClick={() => { onPick(value.id); setOpen(false) }}>{value.name}</Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/** The codes a condition names (learners type theirs): typed here one by one, in the form they have. */
+function CodePicker({ criterion, label, chosen, disabled, onPick }: { criterion: Criterion; label: string
+  chosen: readonly string[]; disabled: boolean; onPick: (codes: string[]) => void }) {
+  const { t } = useTranslation(SPONSOR)
+  const id = useId()
+  const [typed, setTyped] = useState('')
+  const code = typed.trim().toUpperCase()
+  const fits = new RegExp(`^(?:${criterion.pattern})$`, 'u').test(code) && !chosen.includes(code)
+  const add = () => {
+    if (!fits) return
+    onPick([...chosen, code])
+    setTyped('')
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="flex gap-2">
+        <Input id={id} value={typed} maxLength={60} disabled={disabled} data-testid={`audience-${criterion.key}-code`}
+          onChange={(event) => setTyped(event.target.value)}
+          onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); add() } }} />
+        <Button type="button" variant="outline" disabled={disabled || !fits} data-testid={`audience-${criterion.key}-add`}
+          onClick={add}>{t('publishing.audience.addCode')}</Button>
+      </div>
+      {chosen.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {chosen.map((each) => (
+            <li key={each} className={cn(pill, 'inline-flex items-center gap-1')}>
+              {each}
+              <button type="button" disabled={disabled} aria-label={t('publishing.audience.remove', { criterion: each })}
+                onClick={() => onPick(chosen.filter((other) => other !== each))}><X aria-hidden className="size-3.5" /></button>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   )
@@ -468,8 +625,7 @@ function AddCondition({ disabled, profile, here, platform, custom, items }: { di
  * then, while nothing is searched, each country's popular cities; a search finds any city of the list by any of its
  * names. A city is named by `cityKey`, as the profile save writes it.
  */
-function CityPicker({ label, chosen, disabled, onPick }: { label: string; chosen: readonly string[]; disabled: boolean
-  onPick: (keys: string[]) => void }) {
+function CityPicker({ label, chosen, disabled, onPick }: Omit<PickerProps, 'regions'>) {
   const { t, i18n } = useTranslation(SPONSOR)
   const id = useId()
   const lang = i18n.language
@@ -566,15 +722,11 @@ export function AudienceCountLine({ count, pending, failed, onRetry, label }: { 
 export function AudienceFeePanel({ quote, pending, items }: { quote: FeeQuote | null; pending: boolean;
   /** The Sponsor's custom items: a custom item's line is named by its question. */
   items?: readonly CustomItem[] }) {
-  const { t, i18n } = useTranslation(SPONSOR)
-  const { t: tQb } = useTranslation(QB)
-  const author = useMySponsor().data?.language ?? null
+  const { t } = useTranslation(SPONSOR)
+  const texts = useConditionTexts(items)
   const lineName = (item: FeeQuote['items'][number]) => {
     const key = item.criterionKey ?? item.ruleKey
-    if (!isCustomKey(key)) return tQb(`audience.${key}`)
-    const custom = items?.find((i) => i.criterionKey === key)
-    const question = custom ? itemName(custom, i18n.language, author) : ''
-    return question ? `${tQb('audience.custom')} · ${question}` : tQb('audience.custom')
+    return isCustomKey(key) && texts.find(key) ? `${texts.customName()} · ${texts.label(key)}` : texts.label(key)
   }
   if (!pending && !quote?.enabled) return null
   return (
@@ -613,20 +765,11 @@ export function AudienceFeePanel({ quote, pending, items }: { quote: FeeQuote | 
 
 /** Q119p: a condition as one line of the closed section's summary: 「年龄：20 – 45 岁」, 「兴趣：茶、旅行」. */
 export function useConditionLine(items: readonly CustomItem[] | undefined) {
-  const { t, i18n } = useTranslation(SPONSOR)
-  const { t: tQb } = useTranslation(QB)
-  const lang = i18n.language
-  const builtIn = useBuiltInValues()
-  const author = useMySponsor().data?.language ?? null
+  const { t } = useTranslation(SPONSOR)
+  const texts = useConditionTexts(items)
   return (condition: Condition) => {
-    const item = items?.find((i) => i.criterionKey === condition.key)
-    const label = item ? itemName(item, lang, author) : tQb(`audience.${condition.key}`)
-    const unit = item ? textIn(item.unit, lang, author) : ''
-    const values = !item ? builtIn.values(condition).join(t('rows.publication.itemsJoin'))
-      : condition.options
-        ? condition.options.map((option) => optionName(item, option, lang, author)).join(t('rows.publication.itemsJoin'))
-        : condition.min != null && condition.max != null
-          ? t('publishing.audience.rangeValue', { min: condition.min, max: condition.max, unit }) : ''
+    const label = texts.label(condition.key)
+    const values = texts.values(condition).join(t('rows.publication.itemsJoin'))
     return values ? t('publishing.sectionLine.condition', { item: label, values }) : label
   }
 }
